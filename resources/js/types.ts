@@ -103,6 +103,7 @@ declare module '@inertiajs/core' {
     interface InertiaConfig {
         flashDataType: { toast?: string };
         sharedPageProps: {
+            auth?: { user: { name: string } | null };
             questions: Question[];
             newTotal: string;
             /** When this page was kept. Only there while the server is away, see sw.js. */

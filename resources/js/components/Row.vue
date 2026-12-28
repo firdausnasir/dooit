@@ -32,14 +32,14 @@ const extra = computed(() => (props.to ? { href: props.to, prefetch: true } : pr
         <Item
             as-child
             size="sm"
-            class="min-h-13 w-full flex-nowrap gap-3 rounded-none border-0 text-left focus-visible:ring-inset"
+            class="min-h-14 w-full flex-nowrap gap-3 rounded-none border-0 px-4 text-left focus-visible:ring-inset"
             :class="{ 'hover:bg-accent active:bg-accent': as !== 'div' }"
         >
             <component :is="as" v-bind="extra" @click="$emit('press')">
                 <ItemMedia
                     v-if="icon"
                     class="size-8 translate-y-0! self-center! rounded-lg"
-                    :class="look ? 'bg-neon text-neon-foreground ring-1 ring-neon-edge ring-inset' : 'bg-muted text-primary'"
+                    :class="look ? 'bg-neon text-neon-foreground ring-1 ring-neon-edge ring-inset' : 'bg-muted text-foreground'"
                 >
                     <component :is="icon" class="size-4.5" aria-hidden="true" />
                 </ItemMedia>
@@ -53,8 +53,8 @@ const extra = computed(() => (props.to ? { href: props.to, prefetch: true } : pr
                     </span>
                 </ItemContent>
                 <ItemActions class="shrink-0">
-                    <Badge v-if="tag" class="bg-neon text-neon-foreground ring-1 ring-neon-edge ring-inset">{{ tag }}</Badge>
-                    <span v-if="value" class="text-base font-semibold tabular-nums">{{ value }}</span>
+                    <Badge v-if="tag" class="border-0 bg-neon text-neon-foreground ring-1 ring-neon-edge ring-inset">{{ tag }}</Badge>
+                    <span v-if="value" class="amount">{{ value }}</span>
                     <slot name="end" />
                     <ChevronRight v-if="to || chevron" class="size-4 text-quiet" aria-hidden="true" />
                 </ItemActions>

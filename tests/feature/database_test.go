@@ -75,7 +75,8 @@ func TestBackup(t *testing.T) {
 	}
 }
 
-// Databases from before the app used Laravel have the same tables, at version 2.
+// Databases from before the app used Laravel have the same tables, at version 2. They
+// have no owner yet.
 func TestEarlierDatabases(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "old.db")
 	run := func(client *laraveltest.Client, sql string) {
@@ -88,6 +89,7 @@ func TestEarlierDatabases(t *testing.T) {
 	save(t, client, "a", parse(t, client, "account"))
 	want := state(t, client)
 	run(client, "DROP TABLE migrations")
+	run(client, "DROP TABLE users")
 
 	client = onDisk(t, path)
 	if got := state(t, client); len(got.Months) == 0 || fmt.Sprint(got.Months) != fmt.Sprint(want.Months) {
@@ -95,6 +97,7 @@ func TestEarlierDatabases(t *testing.T) {
 	}
 
 	run(client, "DROP TABLE migrations")
+	run(client, "DROP TABLE users")
 	run(client, "PRAGMA user_version = 1")
 	tests.OnDisk(t, path).Command("migrate --force").AssertFailed()
 }

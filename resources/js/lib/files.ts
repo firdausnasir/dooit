@@ -5,6 +5,7 @@ import { computed, reactive } from 'vue';
 import { AWAY, isAway, say } from '@/lib/act';
 import { isOpen, show } from '@/lib/dialogs';
 import { noticeChange } from '@/lib/fresh';
+import { token } from '@/lib/session';
 import { plural } from '@/lib/text';
 import type { CardRef } from '@/types';
 
@@ -28,6 +29,13 @@ const isWaiting = (f: Chosen) => f.status === 'queued' || f.status === 'reading'
 export const waiting = computed(() => files.filter(needsAnswer).length);
 export const reading = computed(() => files.some(isWaiting));
 export const summary = () => `${files.filter(isAdded).length} of ${plural(files.length, 'file')} added`;
+
+/** AppLayout owns the file chooser. Anything else asks for it here. */
+let chooser = () => {};
+export const setChooser = (open: () => void) => {
+    chooser = open;
+};
+export const chooseFiles = () => chooser();
 
 /** Finished files leave the list. The ones that still need an answer stay. */
 export function tidy() {
@@ -72,8 +80,9 @@ async function upload(f: Chosen, extra?: Record<string, string>) {
     form.append('file', f.file, f.name);
     for (const [name, value] of Object.entries(extra ?? {})) form.append(name, value);
     try {
-        const res = await fetch('/api/upload', { method: 'POST', body: form, headers: { Accept: 'application/json' } }).catch(() => null);
+        const res = await fetch('/api/upload', { method: 'POST', body: form, headers: { Accept: 'application/json', 'X-XSRF-TOKEN': token() } }).catch(() => null);
         if (!res || isAway(res.status)) throw new Error(AWAY);
+        if (res.status === 401) throw new Error('Log in again, then add the file again');
         const answer = await res.json();
         if (!res.ok) throw new Error(answer.error ?? 'Something went wrong');
         Object.assign(f, answer);

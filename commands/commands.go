@@ -7,4 +7,5 @@ var All = []laravel.Command{
 	&Start{},
 	&Health{},
 	&Parse{},
+	&ResetPassword{},
 }

@@ -1,14 +1,19 @@
 <script setup lang="ts">
-import { ArrowRightLeft, CalendarDays, DatabaseBackup, FileSpreadsheet, Lock, Monitor, Moon, Server, Smartphone, Sun, Tag } from '@lucide/vue';
-import { onMounted, ref } from 'vue';
+import { usePage } from '@inertiajs/vue3';
+import { ArrowRightLeft, CalendarDays, DatabaseBackup, FileSpreadsheet, KeyRound, Lock, LogOut, Monitor, Moon, Server, Smartphone, Sun, Tag } from '@lucide/vue';
+import { computed, onMounted, ref } from 'vue';
+import Modal from '@/components/Modal.vue';
+import PasswordField from '@/components/PasswordField.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import Row from '@/components/Row.vue';
 import Rows from '@/components/Rows.vue';
 import SwitchRow from '@/components/SwitchRow.vue';
-import { act, say } from '@/lib/act';
+import { Button } from '@/components/ui/button';
+import { act, say, send } from '@/lib/act';
 import { choose } from '@/lib/dialogs';
 import { noticeChange } from '@/lib/fresh';
 import { canKeep, isKeeping, setKeeping } from '@/lib/offline';
+import { logout } from '@/lib/session';
 import { ordinal } from '@/lib/text';
 
 const props = defineProps<{ cycleDay: number; cycleText: string; stored: string; keyMissing: boolean; passwords: number; shops: number; transfers: number }>();
@@ -45,6 +50,30 @@ async function keep(on: boolean) {
     keeping.value = on;
     if (on) noticeChange();
     say(on ? 'Saved on this device' : 'Removed from this device');
+}
+
+// The password is changed in a dialog, so it is never left typed on a page.
+const user = computed(() => usePage().props.auth?.user);
+const changing = ref(false);
+const busy = ref(false);
+// What is wrong, next to the field it is about. other is a problem with no field, such
+// as a server that does not answer.
+const problems = ref<Record<string, string>>({});
+const form = ref({ current_password: '', password: '', password_confirmation: '' });
+function startChange() {
+    form.value = { current_password: '', password: '', password_confirmation: '' };
+    problems.value = {};
+    changing.value = true;
+}
+async function change() {
+    if (busy.value) return;
+    busy.value = true;
+    const sent = await send({ method: 'put', url: '/settings/password', data: form.value });
+    busy.value = false;
+    problems.value = sent.problem && !Object.keys(sent.errors).length ? { other: sent.problem } : sent.errors;
+    if (sent.problem) return;
+    changing.value = false;
+    say(sent.text || 'Password changed');
 }
 </script>
 
@@ -89,5 +118,35 @@ async function keep(on: boolean) {
             <Row href="/api/export.csv" :icon="FileSpreadsheet" title="Spreadsheet" small="Every transaction, as CSV" />
             <Row href="/api/backup" :icon="DatabaseBackup" title="Backup" small="The whole database" />
         </Rows>
+        <Rows v-if="user" title="Your login">
+            <Row :title="user.name" small="Logged in on this device">
+                <template #end>
+                    <span
+                        class="grid size-9 place-items-center rounded-full bg-neon font-display text-base font-extrabold text-neon-foreground ring-1 ring-neon-edge ring-inset"
+                        aria-hidden="true"
+                        >{{ user.name.slice(0, 1).toUpperCase() }}</span
+                    >
+                </template>
+            </Row>
+            <Row :icon="KeyRound" chevron title="Change password" small="Logs out your other devices" @press="startChange" />
+            <Row :icon="LogOut" title="Log out" small="Also removes the offline copy from this device" @press="logout()" />
+        </Rows>
+        <Modal v-model:open="changing" title="Change password">
+            <form id="change-password" class="space-y-5 px-1 pt-1" novalidate @submit.prevent="change">
+                <PasswordField v-model="form.current_password" label="Password now" name="current_password" autocomplete="current-password" :error="problems.current_password" />
+                <PasswordField v-model="form.password" label="New password" name="password" autocomplete="new-password" :error="problems.password" />
+                <PasswordField
+                    v-model="form.password_confirmation"
+                    label="New password, again"
+                    name="password_confirmation"
+                    autocomplete="new-password"
+                    :error="problems.password_confirmation ?? problems.other"
+                />
+            </form>
+            <template #footer>
+                <Button variant="secondary" size="lg" type="button" @click="changing = false">Keep it</Button>
+                <Button size="lg" type="submit" form="change-password" :disabled="busy">Change</Button>
+            </template>
+        </Modal>
     </div>
 </template>

@@ -210,7 +210,7 @@ func TestProblems(t *testing.T) {
 	client.AssertNothingReported()
 }
 
-// There is no login, so other websites must not be able to change or read anything.
+// Other websites must not be able to change or read anything while the owner is logged in.
 func TestOtherWebsites(t *testing.T) {
 	client := at(t, "2027-01-20")
 	add(t, client, "0001", "2026-12-01", "2026-12-31", bought(t, "2026-12-14", "PARKING", 200))

@@ -1,10 +1,12 @@
 import '../css/app.css';
 import { createInertiaApp, router } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
+import AuthLayout from '@/layouts/AuthLayout.vue';
 
 void createInertiaApp({
     title: (title) => (title ? `${title} · Dooit` : 'Dooit'),
-    layout: () => AppLayout,
+    // The login and the first setup have no menu: there is nothing to go to yet.
+    layout: (name: string) => (name.startsWith('Auth/') ? AuthLayout : AppLayout),
     serverHead: true,
     progress: { includeCSS: false }, // see app.css
 });

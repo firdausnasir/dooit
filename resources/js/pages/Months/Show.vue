@@ -2,6 +2,7 @@
 import { Link } from '@inertiajs/vue3';
 import { ChevronLeft, ChevronRight } from '@lucide/vue';
 import MonthDetails from '@/components/MonthDetails.vue';
+import MonthHero from '@/components/MonthHero.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { Button } from '@/components/ui/button';
 import { monthPath } from '@/lib/text';
@@ -11,7 +12,7 @@ defineProps<{ month: Month }>();
 </script>
 
 <template>
-    <PageHeader :title="month.name" back="/">
+    <PageHeader :title="month.name" back="/" wide>
         <template #action>
             <Button
                 v-for="step in [
@@ -31,5 +32,8 @@ defineProps<{ month: Month }>();
             </Button>
         </template>
     </PageHeader>
-    <MonthDetails :key="month.ref" :month="month" class="mx-auto max-w-2xl" />
+    <div :key="month.ref" class="mx-auto grid max-w-2xl items-start gap-4 lg:max-w-none lg:grid-cols-12 lg:gap-5">
+        <MonthHero :month="month" class="animate-rise lg:col-span-7" />
+        <div class="space-y-4 lg:col-span-5 lg:space-y-5 *:animate-rise"><MonthDetails :month="month" /></div>
+    </div>
 </template>

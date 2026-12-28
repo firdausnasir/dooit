@@ -1,4 +1,5 @@
-// Package security guards an app that has no login.
+// Package security guards the app against other websites. The login is Laravel's own,
+// see bootstrap.
 package security
 
 import "go.laravel.com/web"

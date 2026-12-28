@@ -1,18 +1,26 @@
 <script setup lang="ts">
+// The name with its two o's as a pair of eyes: Dooit keeps an eye on your duit.
 import { Link } from '@inertiajs/vue3';
+
+defineProps<{ plain?: boolean }>();
 </script>
 
 <template>
-    <Link
-        href="/"
-        class="inline-flex items-center gap-2 rounded-md text-[22px] font-bold tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-        aria-label="dooit, go to Home"
+    <component
+        :is="plain ? 'span' : Link"
+        :href="plain ? undefined : '/'"
+        class="group inline-flex items-baseline rounded-md font-display text-[26px] leading-none font-extrabold tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        :aria-label="plain ? 'dooit' : 'dooit, go to Home'"
+        :role="plain ? 'img' : undefined"
     >
-        <svg aria-hidden="true" class="size-6 fill-primary in-[.dark-menu]:fill-neon dark:fill-neon" viewBox="0 0 26 26">
-            <rect x="1" y="13" width="6" height="11" rx="1.8" />
-            <rect x="10" y="8" width="6" height="16" rx="1.8" />
-            <rect x="19" y="2" width="6" height="22" rx="1.8" />
-        </svg>
-        <span>dooit</span>
-    </Link>
+        <span aria-hidden="true">d</span>
+        <span aria-hidden="true" class="mx-[0.05em] inline-flex gap-[0.07em]">
+            <span v-for="eye in 2" :key="eye" class="grid size-[0.6em] place-items-center rounded-full bg-neon ring-1 ring-neon-edge ring-inset">
+                <span
+                    class="size-[0.24em] translate-x-[0.07em] translate-y-[0.06em] rounded-full bg-neon-foreground transition-transform duration-300 ease-(--ease-out) group-hover:-translate-x-[0.07em] group-hover:-translate-y-[0.04em]"
+                />
+            </span>
+        </span>
+        <span aria-hidden="true">it</span>
+    </component>
 </template>

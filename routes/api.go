@@ -4,6 +4,7 @@ package routes
 import (
 	"time"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/config"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
@@ -14,8 +15,10 @@ import (
 	"app/handlers/uploads"
 )
 
-// API is what is not a screen: files, and what the service worker asks for.
+// API is what is not a screen: files, and what the service worker asks for. All of it
+// is for the owner. A guest gets a 401, which the interface understands.
 func API(route *routing.Router, _ *config.Config) {
+	route = route.Middleware(auth.Authenticate{})
 	small := route.Limits(web.Limits{Body: 16 << 10})
 	small.Get("/export.csv", exports.Show).Name("exports.show")
 	small.Get("/backup", backups.Show).Name("backups.show")

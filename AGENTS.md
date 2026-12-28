@@ -12,12 +12,13 @@ Dooit is a Laravel for Go application with a Vue and Inertia interface. It reads
 - `ledger/`: works out months, comparisons and questions from the transactions.
 - `vault/`: seals PDF passwords with a key outside the database.
 - `settings/`: the owner's settings and answers.
+- `owner/`: the one account that may log in.
 - `models/`, `database/migrations/`, `services/`, `commands/`: as in every Laravel for Go application.
 - `support/`: money, security headers, compression and the built files.
 - `resources/js/`, `resources/css/`: the interface. Its build goes to `public/build`.
 - `resources/js/components/ui/`: shadcn-vue parts, from its command line tool.
 - `public/`: files that keep their name, with the service worker `sw.js`.
-- `tests/feature/`: tests that use `tests.New(t)`. `tests/samples/` holds invented statements.
+- `tests/feature/`: tests that use `tests.New(t)`, which is logged in as the owner. `tests.Guest(t)` is nobody. `tests/samples/` holds invented statements.
 
 ## Commands
 
@@ -33,7 +34,12 @@ Dooit is a Laravel for Go application with a Vue and Inertia interface. It reads
 - Money is integer cents parsed from exact decimal text, next to a currency code. Never use a float. Amounts reach the browser as finished text.
 - Every change to what the screens show goes through `ledger.Book.Write`, or the app keeps showing the old numbers.
 - Statement text is private. Never log it, and never put a real statement in a test.
-- There is no login. Keep the checks in `support/security`, and do not add Laravel's default CORS middleware.
+- One owner logs in with a password, through Laravel's own `auth` package. Every route in `web.go` and `api.go` needs the login, except `/setup` and `/login`. A new route goes inside the group that has `auth.Authenticate`. The `owner` package is the only place that makes or changes the account.
+- A guest must never get the numbers: `state.Shared` gives a guest none, and `public/sw.js` removes the saved pages when the server shows the login.
+- Keep the checks in `support/security` next to Laravel's token check, and do not add Laravel's default CORS middleware.
+- A guest learns nothing about the account: the login page does not name the owner, and every refused login is worded the same way. The login cookie is sent over https only, unless `SESSION_SECURE_COOKIE=false`.
+- Never log a password, a hash or a token. A console prompt repeats a refused answer, so check a typed password in the command itself.
+- The app key is a file next to the vault key, and sessions are files next to the database. Neither goes into the database, because Backup sends that whole file.
 - Migrations only move forward, and must open the databases that people already have.
 - Pages get everything from Inertia props. A change goes to a `web.go` route and answers with `state.After`, which returns to its screen with the new numbers and a message.
 - The security header allows files from this app only: no inline scripts or styles in HTML, and nothing from another host.
