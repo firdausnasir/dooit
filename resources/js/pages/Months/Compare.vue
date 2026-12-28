@@ -46,7 +46,6 @@ const ICONS = { less: ArrowDownRight, more: ArrowUpRight, calm: Equal };
                 v-for="c in month.compare.cards"
                 :key="c.id"
                 :icon="c.diff ? ICONS[way(c.diff)] : Equal"
-                :skin="c.id % 6"
                 :title="c.name"
                 :small="`${c.line}. ${c.text}`"
                 :value="c.diff || 'Left out'"

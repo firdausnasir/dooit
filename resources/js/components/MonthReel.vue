@@ -2,18 +2,19 @@
 // Every month as a bar, the oldest on the left. It is a chart and the way from one month
 // to another in one: a bar opens its month. The bar of the month on the stage is lit in
 // the colour of that month, a striped bar is a month that is not complete, and the line
-// above names the bar under the pointer.
+// above names the bar under the pointer. Under the bars are the two numbers that the
+// pattern adds up to: the year of the month, and an average month.
 import { Link } from '@inertiajs/vue3';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
-import { monthPath } from '@/lib/text';
-import type { MonthRow } from '@/types';
+import { monthPath, plural, STAY } from '@/lib/text';
+import type { MonthRow, Usual, Year } from '@/types';
 
-const props = defineProps<{ months: MonthRow[]; current: string; stay?: boolean }>();
+const props = defineProps<{ months: MonthRow[]; current: string; year: Year | null; usual: Usual | null }>();
 
 const bars = computed(() => [...props.months].reverse());
 const tallest = computed(() => Math.max(1, ...bars.value.map((m) => m.share)));
 const at = ref<MonthRow | null>(null);
-const here = computed(() => at.value ?? props.months.find((m) => m.ref === props.current));
+const running = computed(() => props.year?.year === props.months[0]?.year);
 
 // The strip holds twelve bars. With more months it scrolls, and keeps this one in view.
 const strip = ref<HTMLElement>();
@@ -31,9 +32,9 @@ watch(
 
 <template>
     <nav class="flex min-w-0 flex-col" aria-label="Months" @mouseleave="at = null">
-        <div class="flex items-baseline justify-between gap-3">
-            <p class="eyebrow text-ink-muted">{{ at ? at.name : 'Month by month' }}</p>
-            <p v-if="here" class="amount text-[13px] text-ink-muted">{{ at ? `${here.total} · ${here.label}` : `${months.length} so far` }}</p>
+        <div class="flex h-5 items-baseline justify-between gap-3 whitespace-nowrap">
+            <p class="eyebrow truncate text-ink-muted">{{ at ? at.name : 'Month by month' }}</p>
+            <p class="amount truncate text-[13px] text-ink-muted">{{ at ? `${at.total} · ${at.label}` : plural(months.length, 'month') }}</p>
         </div>
         <ol ref="strip" class="no-bar relative mt-3 flex h-28 shrink-0 snap-x items-stretch overflow-x-auto lg:h-auto lg:min-h-52 lg:flex-1">
             <li
@@ -45,10 +46,7 @@ watch(
                 <Link
                     :href="monthPath(m.ref)"
                     prefetch
-                    :replace="stay"
-                    :preserve-state="stay"
-                    :preserve-scroll="stay"
-                    :view-transition="!stay"
+                    v-bind="STAY"
                     :aria-current="m.ref === current ? 'page' : undefined"
                     :aria-label="`${m.name}, ${m.total}, ${m.label}`"
                     class="group flex h-full flex-col gap-2 px-[3px] outline-none sm:px-1"
@@ -75,5 +73,15 @@ watch(
                 </Link>
             </li>
         </ol>
+        <dl class="mt-4 grid grid-cols-2 gap-x-4 border-t border-ink-line pt-4">
+            <div class="min-w-0">
+                <dt class="eyebrow truncate text-ink-muted">{{ year ? `${year.year} ${running ? 'so far' : 'in all'}` : 'This year' }}</dt>
+                <dd class="amount mt-1 truncate text-[17px] text-ink-foreground">{{ year?.total ?? '–' }}</dd>
+            </div>
+            <div class="min-w-0" :title="usual?.average ? `The average of ${plural(usual.full, 'complete month')}` : 'After the first complete month'">
+                <dt class="eyebrow truncate text-ink-muted">Average month</dt>
+                <dd class="amount mt-1 truncate text-[17px] text-ink-foreground">{{ usual?.average || '–' }}</dd>
+            </div>
+        </dl>
     </nav>
 </template>

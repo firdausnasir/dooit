@@ -9,9 +9,9 @@ import { chooseFiles } from '@/lib/files';
 defineProps<{ name?: string }>();
 
 const STEPS = [
-    { icon: FileUp, group: 'Travel', title: 'Drop in the PDFs', text: 'Card and bank statements, straight from your bank. Locked ones too.' },
-    { icon: ScanSearch, group: 'Food and groceries', title: 'Dooit reads every line', text: 'Then checks its sum against the total your bank printed.' },
-    { icon: ReceiptText, group: 'Shopping', title: 'One number a month', text: 'What the month really cost, with refunds and your own transfers left out.' },
+    { icon: FileUp, title: 'Drop in the PDFs', text: 'Card and bank statements, straight from your bank. Locked ones too.' },
+    { icon: ScanSearch, title: 'Dooit reads every line', text: 'Then checks its sum against the total your bank printed.' },
+    { icon: ReceiptText, title: 'One number a month', text: 'What the month really cost, with refunds and your own transfers left out.' },
 ];
 </script>
 
@@ -40,15 +40,9 @@ const STEPS = [
             </div>
         </section>
         <ol class="grid gap-4 lg:grid-cols-3 lg:gap-6">
-            <li
-                v-for="(s, i) in STEPS"
-                :key="s.title"
-                class="cat flex animate-rise flex-col gap-8 rounded-[1.75rem] p-5 sm:p-6"
-                :data-cat="s.group"
-                :style="{ animationDelay: `${120 + i * 70}ms` }"
-            >
+            <li v-for="(s, i) in STEPS" :key="s.title" class="panel flex animate-rise flex-col gap-8 p-5 sm:p-6" :style="{ animationDelay: `${120 + i * 70}ms` }">
                 <span class="flex items-center justify-between">
-                    <span class="grid size-11 place-items-center rounded-2xl bg-black/10"><component :is="s.icon" class="size-5" aria-hidden="true" /></span>
+                    <span class="grid size-11 place-items-center rounded-2xl bg-muted"><component :is="s.icon" class="size-5" aria-hidden="true" /></span>
                     <span class="voice text-4xl leading-none opacity-60">{{ i + 1 }}</span>
                 </span>
                 <div>

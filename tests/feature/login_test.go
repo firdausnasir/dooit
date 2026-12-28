@@ -162,7 +162,7 @@ func TestLogin(t *testing.T) {
 
 	// The owner lands on the page that sent them to the login.
 	bare := client.WithoutRedirects()
-	bare.Get("/cards").AssertRedirect("/login")
+	bare.WithHeader("Sec-Fetch-Mode", "navigate").Get("/cards").AssertRedirect("/login")
 	logIn(bare, secret, false).AssertRedirect("/cards").AssertAuthenticated().AssertCookieMissing("remember_web")
 	client.Get("/settings").AssertOK().AssertInertia("Settings/Index").AssertProp("auth.user.name", "Aina Tester")
 	client.Get("/api/offline").AssertOK()
@@ -196,6 +196,63 @@ func TestLogin(t *testing.T) {
 	again.WithoutRedirects().Get("/").AssertRedirect("/login")
 	if session == "" {
 		t.Error("the session cookie has no name")
+	}
+}
+
+// A browser asks for more than the pages a person opens: an icon that is not there, a
+// font, a page ahead of a click. None of them is where the owner goes after the password.
+func TestLoginOpensOnlyWhatAPersonAskedFor(t *testing.T) {
+	client := withOwner(t).WithoutRedirects()
+	logIn(client.NewBrowser().WithoutRedirects(), secret, false).AssertRedirect("/")
+
+	icon := client.NewBrowser().WithoutRedirects()
+	icon.WithHeader("Sec-Fetch-Mode", "no-cors").WithHeader("Accept", "image/avif,image/webp,*/*").Get("/favicon.ico").AssertRedirect("/login")
+	logIn(icon, secret, false).AssertRedirect("/")
+
+	// The page stays the one that was opened, whatever the browser asks for after it.
+	both := client.NewBrowser().WithoutRedirects()
+	both.WithHeader("Sec-Fetch-Mode", "navigate").Get("/cards").AssertRedirect("/login")
+	both.WithHeader("Sec-Fetch-Mode", "no-cors").WithHeader("Accept", "image/avif,image/webp,*/*").Get("/favicon.ico").AssertRedirect("/login")
+	both.WithHeader("Sec-Fetch-Mode", "navigate").WithHeader("Purpose", "prefetch").Get("/settings").AssertRedirect("/login")
+	logIn(both, secret, false).AssertRedirect("/cards")
+
+	// A link in the app after the login ended somewhere else.
+	owner := client.NewBrowser()
+	logIn(owner, secret, false).AssertAuthenticated()
+	version := owner.Get("/api/offline").AssertOK().JSON[map[string]any]()["version"].(string)
+	link := client.NewBrowser().WithoutRedirects()
+	link.WithHeader("X-Inertia", "true").WithHeader("X-Inertia-Version", version).WithHeader("X-Requested-With", "XMLHttpRequest").
+		WithHeader("Accept", "text/html, application/xhtml+xml").WithHeader("Sec-Fetch-Mode", "cors").Get("/settings").AssertRedirect("/login")
+	logIn(link, secret, false).AssertRedirect("/settings")
+
+	// Plain http from another machine: the browser does not say what it is doing.
+	plain := client.NewBrowser().WithoutRedirects()
+	plain.WithHeader("Sec-Fetch-Mode", "").WithHeader("Accept", "text/html,application/xhtml+xml").Get("/settings").AssertRedirect("/login")
+	plain.WithHeader("Sec-Fetch-Mode", "").WithHeader("Accept", "*/*").Get("/apple-touch-icon.png").AssertRedirect("/login")
+	logIn(plain, secret, false).AssertRedirect("/settings")
+}
+
+// Behind a proxy that ends https the app sees plain http. A browser on https does not
+// follow an address that starts with http, so the login and the logout would seem to do
+// nothing until the page is loaded again.
+func TestAddressesBehindAnHTTPSProxy(t *testing.T) {
+	client := withOwner(t).WithoutRedirects().WithHeader("X-Forwarded-Proto", "https")
+	for name, res := range map[string]*webtest.Response{
+		"a guest":    client.Get("/cards"),
+		"the login":  logIn(client, secret, false),
+		"the logout": send(client, "/", http.MethodPost, "/logout", nil),
+	} {
+		if to := res.Header.Get("Location"); !strings.HasPrefix(to, "https://") {
+			t.Errorf("%s is sent to %q, which a browser on https refuses", name, to)
+		}
+	}
+	// The proxy does not get to say who is asking: that would undo the slowing down.
+	guesser := withOwner(t)
+	for i := range 5 {
+		logIn(guesser.WithHeader("X-Forwarded-For", "203.0.113."+string(rune('1'+i))), "wrong", false).AssertGuest()
+	}
+	if text := expectError(t, logIn(guesser.WithHeader("X-Forwarded-For", "203.0.113.99"), "wrong", false), "password"); !strings.HasPrefix(text, "Too many login attempts.") {
+		t.Errorf("a new address with every guess gets around the slowing down: %q", text)
 	}
 }
 

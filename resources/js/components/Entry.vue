@@ -9,8 +9,8 @@ const props = defineProps<{
     small?: string | null;
     value?: string;
     icon?: Component;
-    /** The group of spending whose colour the icon wears. */
-    group?: string;
+    /** One word in coral, for a line that needs a look. */
+    flag?: string;
     to?: string;
 }>();
 defineEmits<{ press: [] }>();
@@ -29,7 +29,7 @@ const extra = computed(() => (props.to ? { href: props.to, prefetch: true, viewT
             :class="{ 'press hover:bg-accent active:bg-accent': as !== 'div' }"
             @click="$emit('press')"
         >
-            <span v-if="icon" class="cat-soft grid size-8 shrink-0 place-items-center rounded-[0.65rem]" :data-cat="group ?? ''">
+            <span v-if="icon" class="grid size-8 shrink-0 place-items-center rounded-[0.65rem] bg-muted">
                 <component :is="icon" class="size-4" aria-hidden="true" />
             </span>
             <span class="min-w-0 shrink">
@@ -37,6 +37,7 @@ const extra = computed(() => (props.to ? { href: props.to, prefetch: true, viewT
                 <span v-if="small" class="block truncate text-xs text-muted-foreground">{{ small }}</span>
             </span>
             <span v-if="value" class="leader" aria-hidden="true" />
+            <span v-if="flag" class="flag shrink-0">{{ flag }}</span>
             <span v-if="value" class="amount shrink-0">{{ value }}</span>
         </component>
     </li>

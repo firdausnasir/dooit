@@ -31,6 +31,20 @@ export interface Month extends MonthRow {
     payment: { id: string; text: string } | null;
 }
 
+/** The total of a year, under the reel. */
+export interface Year {
+    year: string;
+    total: string;
+}
+
+/** The last twelve months. average is of the complete ones, and empty without any. */
+export interface Usual {
+    total: string;
+    average: string;
+    months: number;
+    full: number;
+}
+
 export interface Compare {
     with: string;
     diff: string;

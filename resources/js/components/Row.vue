@@ -1,7 +1,6 @@
 <script setup lang="ts">
 // The one row of every list. to opens a page, a press listener does something, and look is
-// lime: it needs you. group gives the icon the colour of a group of spending, and skin
-// the colour of a card.
+// lime: it needs you. tag is one word in coral, for a row that needs a look.
 import { Link } from '@inertiajs/vue3';
 import { ChevronRight } from '@lucide/vue';
 import { computed, getCurrentInstance } from 'vue';
@@ -13,8 +12,6 @@ const props = defineProps<{
     value?: string;
     tag?: string | null;
     icon?: Component;
-    group?: string;
-    skin?: number;
     look?: boolean;
     to?: string;
     href?: string;
@@ -41,17 +38,7 @@ const extra = computed(() =>
             <span
                 v-if="icon"
                 class="grid size-10 shrink-0 place-items-center rounded-[0.85rem]"
-                :class="
-                    look
-                        ? 'bg-neon text-neon-foreground ring-1 ring-neon-edge ring-inset'
-                        : skin !== undefined
-                          ? 'plastic'
-                          : group !== undefined
-                            ? 'cat-soft'
-                            : 'bg-muted text-foreground'
-                "
-                :data-cat="group"
-                :data-skin="skin"
+                :class="look ? 'bg-neon text-neon-foreground ring-1 ring-neon-edge ring-inset' : 'bg-muted text-foreground'"
             >
                 <component :is="icon" class="size-4.5" aria-hidden="true" />
             </span>
@@ -60,11 +47,7 @@ const extra = computed(() =>
                 <span v-if="small" class="block text-[13px] leading-snug text-muted-foreground">{{ small }}</span>
             </span>
             <span class="flex shrink-0 items-center gap-2">
-                <span
-                    v-if="tag"
-                    class="rounded-full bg-neon px-2 py-0.5 font-mono text-[10px] font-semibold tracking-[0.08em] text-neon-foreground uppercase ring-1 ring-neon-edge ring-inset"
-                    >{{ tag }}</span
-                >
+                <span v-if="tag" class="flag">{{ tag }}</span>
                 <span v-if="value" class="amount">{{ value }}</span>
                 <slot name="end" />
                 <ChevronRight v-if="to || chevron" class="size-4 text-quiet" aria-hidden="true" />

@@ -64,6 +64,14 @@ func Options() laravel.Options {
 			// works now that a session outlives a restart, and SameOrigin stays as well,
 			// because it also covers the addresses that have no session.
 			m.StatefulAPI = true
+			// In front of the app stands a proxy that ends https, such as Tailscale serve
+			// or a Cloudflare tunnel, and the app itself sees plain http. Without the
+			// proxy's word for it, the address after a login or a logout would start
+			// with http, and a browser on https refuses to follow that. Only the scheme
+			// is taken from the proxy. The address a request came from is not, or
+			// anyone could give a new one with every wrong password.
+			m.TrustedProxies = []string{"*"}
+			m.TrustedHeaders = []string{"X-Forwarded-Proto"}
 		},
 		Errors: web.Errors{Render: renderError},
 		Users:  []laravel.UserProvider{laravel.Users[models.User](models.Users{})},

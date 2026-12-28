@@ -23,9 +23,9 @@ const full = computed(() => props.month.status === 'full');
             <template v-else-if="gone"><span class="text-mood">{{ gone }} missing</span> of {{ month.statements.length }}.</template>
             <template v-else>{{ month.short }} is <span class="text-mood">still open</span>.</template>
             <template #below>
-                <!-- One bar for each statement this month needs. An open month has none, because every statement of it is part way. -->
+                <!-- One bar for each statement this month needs. Only a missing one has the colour, so the eye lands on it. An open month has no bars, because every statement of it is part way. -->
                 <div v-if="full || gone" class="flex gap-1.5" aria-hidden="true">
-                    <i v-for="s in month.statements" :key="s.id" class="h-2.5 flex-1 rounded-full" :class="s.missing ? 'hatched text-ink-muted' : 'bg-mood'" />
+                    <i v-for="s in month.statements" :key="s.id" class="h-2.5 flex-1 rounded-full" :class="s.missing || full ? 'bg-mood' : 'bg-ink-foreground/35'" />
                 </div>
                 <p v-if="!full" :class="{ 'mt-4': gone }">{{ month.title }}. {{ month.note }}</p>
             </template>
@@ -36,7 +36,6 @@ const full = computed(() => props.month.status === 'full');
                 :key="s.id"
                 :to="pathOf('cards', s.id)"
                 :icon="CreditCard"
-                :skin="s.id % 6"
                 :title="s.name"
                 :tag="s.missing ? 'Missing' : null"
                 :small="`${s.line}. ${s.text}`"
