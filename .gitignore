@@ -1,0 +1,10 @@
+/data/*
+!/data/.gitkeep
+/key/*
+!/key/.gitkeep
+/dist/*
+!/dist/.gitkeep
+node_modules
+/dooit
+*.pdf
+!/testdata/*.pdf

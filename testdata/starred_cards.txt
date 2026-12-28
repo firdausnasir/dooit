@@ -1,0 +1,42 @@
+                                                        UOB CARD CENTRE
+   United Overseas Bank (Malaysia) Bhd
+   Statement Date     18 DEC 26        Minimum Payment Due      50.00
+   Payment Due Date   07 JAN 27
+
+   Previous Balance     Credit / Payment     Debit / Fees     Retail Purchase    Total Balance Due
+     Baki Terdahulu     Kredit / Bayaran     Debit / Yuran    Pembelian Runcit   Baki Perlu Dibayar
+         (RM)                (RM)                (RM)              (RM)                (RM)
+
+        300.00              305.00                .00             271.00              266.00
+
+  Transaction Date                   Transaction Description               Transaction Amount
+
+  ONE PLATINUM VISA      **4111-1111-1111-1111**      NAMA CONTOH
+        CARD
+                         CREDIT LIMIT      RM 10,000.00
+                         PREVIOUS BAL                                          200.00
+      26 NOV             PAYMENT RECD WITH THANKS                             200.00 CR
+
+      18 DEC             CASH REBATE                                             5.00 CR
+
+      20 NOV             CONTOH CAFE              KUALA LUMPUR   MY             60.00
+
+      26 NOV             CONTOH APP               SINGAPORE      SG             21.00
+
+                         USD                      5.00
+                              SUB-TOTAL                          76.00
+
+                              MINIMUM PAYMENT DUE                25.00
+
+     PREFERRED           **5555-5555-5555-4444**      NAMA CONTOH
+     MASTERCARD
+                         CREDIT LIMIT      RM 10,000.00
+                         PREVIOUS BAL                                          100.00
+      26 NOV             PAYMENT RECD WITH THANKS                             100.00 CR
+
+      28 NOV             CONTOH SOFA              07/12                        150.00
+
+      15 DEC             CONTOH BOOKS             KUALA LUMPUR   MY             40.00
+
+                              SUB-TOTAL                         190.00
+                                        ** END OF STATEMENT**
