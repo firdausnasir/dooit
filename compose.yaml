@@ -3,7 +3,8 @@ services:
     build: .
     image: dooit
     restart: unless-stopped
-    # The app has no login. Keep it on this machine or a private network such as Tailscale.
+    # The app asks for a password, but it holds bank statements. Keep it on this machine
+    # or a private network such as Tailscale.
     ports:
       - "${DOOIT_BIND:-127.0.0.1}:${DOOIT_PORT:-8787}:8787"
     # The user that owns ./data and ./key on the host.
@@ -14,10 +15,14 @@ services:
       DOOIT_CYCLE_DAY: "${DOOIT_CYCLE_DAY:-1}"
       # PDF passwords, comma separated.
       DOOIT_PDF_PASSWORDS: "${DOOIT_PDF_PASSWORDS:-}"
+      # The login only travels over https, or on this machine. Set this to false only
+      # when the app is opened over plain http from another machine.
+      SESSION_SECURE_COOKIE: "${SESSION_SECURE_COOKIE:-true}"
     volumes:
       - ./data:/data
-      # Holds the key that seals saved PDF passwords. It is apart from the data, so
-      # a copy of the database alone does not give the passwords away.
+      # Holds the key that seals saved PDF passwords, and the one that seals logins. It
+      # is apart from the data, so a copy of the database alone gives neither away.
+      # The app writes both keys itself, so this must not be read-only.
       - ./key:/key
     # Uploaded PDFs only ever exist in this in-memory folder.
     tmpfs:

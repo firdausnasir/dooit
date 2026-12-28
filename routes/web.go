@@ -3,17 +3,21 @@ package routes
 import (
 	"net/http"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/config"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/account"
 	"app/handlers/answers"
 	"app/handlers/cards"
 	"app/handlers/categories"
 	"app/handlers/cycle"
+	"app/handlers/login"
 	"app/handlers/months"
 	"app/handlers/passwords"
 	"app/handlers/settings"
+	"app/handlers/setup"
 	"app/handlers/statements"
 	"app/handlers/transactions"
 )
@@ -23,7 +27,25 @@ import (
 func Web(route *routing.Router, _ *config.Config) {
 	route = route.Limits(web.Limits{Body: 16 << 10})
 
-	route.Get("/", months.Index).Name("months.index")
+	// The first run makes the owner. After that this screen is closed.
+	route.Middleware(setup.Open{}).Group(func(route *routing.Router) {
+		route.Get("/setup", setup.Show).Name("setup")
+		route.Post("/setup", setup.Store).Name("setup.store")
+	})
+
+	route.Middleware(setup.Done{}, auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
+		route.Get("/login", login.Show).Name("login") // Laravel sends guests to this name
+		route.Post("/login", login.Store).Name("login.store")
+	})
+
+	// Everything else is for the owner. A guest is sent to the login.
+	route.Middleware(setup.Done{}, auth.Authenticate{}).Group(owned)
+}
+
+func owned(route *routing.Router) {
+	route.Post("/logout", login.Destroy).Name("logout")
+
+	route.Get("/", months.Index).Name("home") // Laravel sends someone who is logged in to this name
 
 	route.Get("/cards", cards.Index).Name("cards.index")
 	route.Get("/cards/{card}", cards.Show).Name("cards.show")
@@ -31,7 +53,8 @@ func Web(route *routing.Router, _ *config.Config) {
 	route.Delete("/statements/{statement}", statements.Destroy).Name("statements.destroy")
 
 	route.Get("/settings", settings.Index).Name("settings.index")
-	route.Get("/settings/passwords", settings.Passwords).Name("passwords.index")
+	route.Put("/settings/password", account.UpdatePassword).Name("password.update") // the owner's own
+	route.Get("/settings/passwords", settings.Passwords).Name("passwords.index")    // the ones that open PDFs
 	route.Post("/settings/passwords", passwords.Store).Name("passwords.store")
 	route.Delete("/settings/passwords", passwords.Clear).Name("passwords.clear")
 	route.Delete("/settings/passwords/{password}", passwords.Destroy).Name("passwords.destroy")

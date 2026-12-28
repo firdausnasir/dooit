@@ -12,8 +12,13 @@ docker compose up -d --build
 
 Open http://localhost:8787. The database is `./data/dooit.db` on the host.
 
-There is no login, so the app listens on this machine only. To reach it from your phone,
-let Tailscale serve it over https to your own devices:
+The first visit asks for your name and a password. That makes the one account that can
+open the app, and the screen is closed after it. Every later visit asks for the password,
+unless the device is remembered. Five wrong passwords in a minute make the login wait.
+
+The app still listens on this machine only. A password is not a reason to put bank
+statements on the open internet. To reach it from your phone, let Tailscale serve it over
+https to your own devices:
 
 ```sh
 tailscale serve --bg --https=8443 http://127.0.0.1:8787
@@ -28,7 +33,7 @@ Add it to the home screen: Share, then Add to Home Screen on an iPhone, or Insta
 the menu of Chrome on Android. It then opens full screen, and:
 
 - It opens without the server too, with the last numbers it showed and their time. They are
-  kept on the phone. Turn off Offline copy in Settings to remove them.
+  kept on the phone. Turn off Offline copy in Settings, or log out, to remove them.
 - On Android, share a PDF from another app to Dooit to add it. An iPhone does not allow this.
 - It updates itself when it comes back to the screen.
 
@@ -37,10 +42,38 @@ the menu of Chrome on Android. It then opens full screen, and:
 | `DOOIT_BIND` | `127.0.0.1` | Host address to listen on |
 | `DOOIT_PORT` | `8787` | Host port |
 | `DOOIT_UID`, `DOOIT_GID` | `1000` | Owner of `./data` and `./key` |
+| `SESSION_SECURE_COOKIE` | `true` | Send the login over https only |
 | `DOOIT_CYCLE_DAY` | `1` | The day of the month a cycle starts on, 1 to 31 |
 | `DOOIT_PDF_PASSWORDS` | empty | Passwords for locked PDFs, comma separated |
 
 The last two are read on the first start only. After that, change them in Settings.
+
+## Login
+
+- Change the password in Settings. Every other device is logged out when you do.
+- Log out ends the login on that device, removes the offline copy from it, and ends
+  "remember this device" on all of them.
+- A forgotten password is set again from a terminal on the server. It asks twice, shows
+  nothing you type, and logs every device out:
+
+  ```sh
+  docker compose run --rm dooit password:reset
+  ```
+
+- There is no email and no second account. Whoever can run commands on the server can get
+  in, as they can already read the files.
+- After an update from a version that had no login, open the app yourself straight away.
+  The first visitor makes the account.
+- The browser sends the login over https only, or to `localhost` on the machine itself. On
+  a plain http address from another machine the login is not kept, and the page says so.
+  Use https, or set `SESSION_SECURE_COOKIE=false` if you accept that risk.
+- The login page does not name you, and a refused password reads the same whatever was
+  wrong with it.
+- Behind Tailscale serve every device looks like one address, so wrong passwords from one
+  of them make the login wait for all of them.
+- A new password logs a lost phone out the next time it reaches the server. Until then it
+  still shows its offline copy, and nothing can remove that from far away.
+- On plain http, the Back button can still show a page after you log out. Close the tab.
 
 ## How the number is worked out
 
@@ -84,6 +117,11 @@ or passes the check. If a statement could not be read at all, delete its file yo
 Saved PDF passwords are encrypted. The key is a file in `./key`, made with the first
 password. Without it the saved passwords cannot be read, but everything else still works.
 
+Your own password is saved as a bcrypt hash, never as text. `./key/app.key` is made on
+the first start and seals the login cookies. Each device that is logged in has a file in
+`./data/sessions`, sealed with that key. Delete `app.key` and restart to log every device
+out. Neither of them is in the database, so a backup holds no login that still works.
+
 ## When a statement does not parse
 
 The parser works on layout rather than on templates for each bank, so an unusual layout
@@ -112,6 +150,10 @@ up to the totals in the app.
 
 Copy `./key` too if you want to keep the saved passwords, but store it somewhere else.
 
+The backup includes your name and the hash of your password, so the copy opens with the
+same password. Keep it as carefully as the statements. `./data/sessions` is not worth
+copying: without it you only log in again.
+
 ## How it is built
 
 - [Laravel for Go](https://laravel.com/go/docs) works out what each screen shows and answers every
@@ -128,7 +170,15 @@ Copy `./key` too if you want to keep the saved passwords, but store it somewhere
   kit, with [Tailwind CSS](https://tailwindcss.com). They are in `resources/js/components/ui`. Add
   another with `npx shadcn-vue@latest add <name>` before writing one. The colours are in
   `resources/css/app.css`.
-- `public/sw.js` keeps the pages on the device and takes shared PDFs on Android.
+- The look is a statement that someone marked with a highlighter: paper, ink and one
+  highlighter colour. The month's number comes first on every screen that has one. The fonts are
+  [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) and
+  [Geist Mono](https://github.com/vercel/geist-font) (both OFL-1.1), built into the app so
+  that no page asks another host for anything.
+- The login is Laravel's own: one row in `users`, a session, and a "remember" cookie. The
+  `owner` package makes sure there is only ever one account.
+- `public/sw.js` keeps the pages on the device and takes shared PDFs on Android. It removes
+  them when the server says that nobody is logged in.
 - A drawer on a phone, or a window on a desktop, is only for something to finish or confirm.
 
 ## Publish the image

@@ -6,8 +6,9 @@ import (
 	"go.laravel.com/web"
 )
 
-// SameOrigin refuses writes sent from other websites. There is no login, so this is
-// the least it can do.
+// SameOrigin refuses writes sent from other websites. A browser sends the owner's
+// login along with them, so the login alone does not stop them. It covers every
+// address, also the ones that have no session for Laravel's token check.
 type SameOrigin struct{}
 
 var protection = http.NewCrossOriginProtection()

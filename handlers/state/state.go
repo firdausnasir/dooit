@@ -8,10 +8,12 @@ import (
 	"net/http"
 	"slices"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
 	"app/ledger"
+	"app/models"
 	"app/services"
 	"app/vault"
 )
@@ -48,9 +50,15 @@ func refuse(r *web.Request, err error) *web.Response {
 	return web.Invalid("problem", web.PublicMessage(r, err))
 }
 
-// Shared is on every page, because statements can be added from every page.
+// Shared is on every page, because statements can be added from every page. A guest
+// gets none of the numbers: the login page and the error page are shown to anyone.
 func Shared(r *web.Request) (inertia.Props, error) {
+	user := auth.User[models.User](r)
+	if user == nil {
+		return inertia.Props{"auth": inertia.Props{"user": nil}, "questions": []any{}, "newTotal": ""}, nil
+	}
 	return inertia.Props{
+		"auth": inertia.Props{"user": inertia.Props{"name": user.Name}},
 		// Read after the handler, so that they follow what it changed.
 		"questions": inertia.Lazy(func(ctx context.Context) (any, error) {
 			v, err := services.From(ctx).Ledger.State(ctx)
@@ -61,6 +69,18 @@ func Shared(r *web.Request) (inertia.Props, error) {
 			return v.NewTotal(), err
 		}),
 	}, nil
+}
+
+// History lets the browser seal the pages its back button keeps, so that logging out
+// can throw them away. A browser can only do that on https and on localhost, and only
+// there does it send this header. Asked to seal anywhere else, no page would open.
+type History struct{}
+
+func (History) Handle(r *web.Request, next web.Next) *web.Response {
+	if r.Header.Get("Sec-Fetch-Site") == "" {
+		inertia.EncryptHistory(r, false)
+	}
+	return next(r)
 }
 
 // Read adds the saved passwords to what the ledger shows.

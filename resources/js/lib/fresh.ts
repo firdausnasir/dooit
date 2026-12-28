@@ -2,7 +2,7 @@
 // itself, whenever it comes back to the screen.
 import { router } from '@inertiajs/vue3';
 import { isOpen } from '@/lib/dialogs';
-import { isKeeping } from '@/lib/offline';
+import { forgetPages, isKeeping } from '@/lib/offline';
 
 const worker = navigator.serviceWorker; // https and localhost only
 let seen = '';
@@ -25,6 +25,7 @@ async function check() {
     let now: { stamp: string; version: string; pages: string[] };
     try {
         const res = await fetch('/api/offline', { headers: { Accept: 'application/json' } });
+        if (res.status === 401) return await loggedOut();
         if (!res.ok) return;
         now = await res.json();
     } catch {
@@ -37,6 +38,16 @@ async function check() {
     if (offline || (seen && seen !== now.stamp)) router.reload();
     seen = now.stamp;
     if (await isKeeping()) (await worker?.ready)?.active?.postMessage(now);
+}
+
+/**
+ * The login ended somewhere else: on another device, or with a new password. A guest
+ * must not read what this device kept, so it goes, and the server shows its login.
+ */
+async function loggedOut() {
+    seen = '';
+    await forgetPages().catch(() => {});
+    if (!['/login', '/setup'].includes(location.pathname)) router.reload();
 }
 
 export async function start() {

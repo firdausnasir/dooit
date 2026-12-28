@@ -11,17 +11,18 @@ import (
 	"time"
 
 	laravel "go.laravel.com"
+	"go.laravel.com/auth"
 	"go.laravel.com/config"
-	"go.laravel.com/crypt"
 	"go.laravel.com/db"
 	"go.laravel.com/db/sqlite"
 	"go.laravel.com/inertia"
-	"go.laravel.com/middleware"
+	"go.laravel.com/session"
 	"go.laravel.com/web"
 
 	"app/commands"
 	"app/database/migrations"
 	"app/handlers/state"
+	"app/models"
 	"app/resources"
 	"app/routes"
 	"app/services"
@@ -31,8 +32,16 @@ import (
 )
 
 func Options() laravel.Options {
+	var keyProblem error
 	return laravel.Options{
-		Configure: configure,
+		Configure: func(cfg *config.Config, env *config.Env) { keyProblem = configure(cfg, env) },
+		Register: func(app *laravel.Registrar) error {
+			if keyProblem != nil {
+				return keyProblem
+			}
+			app.SessionStore(sessions, session.NewFileStore(services.SessionsPath(app.Env()), app.Config().Session.Lifetime))
+			return nil
+		},
 		Routes: laravel.Routes{
 			Web:  routes.Web,
 			API:  routes.API,
@@ -40,17 +49,24 @@ func Options() laravel.Options {
 		},
 		Views: resources.Views,
 		// This replaces Laravel's own list. Its CORS default lets any website read the
-		// answers, which is not safe without a login. An empty text means something in
-		// this app, so input is not changed on the way in. The app is opened by address
-		// as well as by name, so it does not insist on one host.
+		// answers, and a browser sends the owner's login along with what it asks. An
+		// empty text means something in this app, so input is not changed on the way in.
+		// The app is opened by address as well as by name, so it does not insist on one
+		// host.
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
 			m.Global = web.Stack{security.Headers{}, assets.Files{Dir: cfg.App.PublicPath()}, compress.Gzip{}, security.SameOrigin{}}
-			// SameOrigin already covers what this checks. Its token would be refused after
-			// every restart, because the session it belongs to is gone by then.
-			m.Web.Remove(middleware.ValidateCSRFToken{})
-			m.Web.Append(inertia.Middleware{Share: state.Shared, ErrorPage: "Error"})
+			// The login form asks for the password only, so that field gets its errors.
+			// The login is read before Inertia starts, so the error page knows the owner.
+			m.Web.Append(auth.Session[models.User]{Username: "password"})
+			m.Web.Append(inertia.Middleware{Share: state.Shared, ErrorPage: "Error", EncryptHistory: true}, state.History{})
+			// The interface asks for files and the offline list with the same login.
+			// Laravel allows that only while its own token check is in place. The check
+			// works now that a session outlives a restart, and SameOrigin stays as well,
+			// because it also covers the addresses that have no session.
+			m.StatefulAPI = true
 		},
 		Errors: web.Errors{Render: renderError},
+		Users:  []laravel.UserProvider{laravel.Users[models.User](models.Users{})},
 
 		Drivers:    []db.Driver{sqlite.Driver},
 		Migrations: migrations.All,
@@ -59,7 +75,10 @@ func Options() laravel.Options {
 	}
 }
 
-func configure(cfg *config.Config, env *config.Env) {
+// sessions is the name of the session store that Options adds.
+const sessions = "folder"
+
+func configure(cfg *config.Config, env *config.Env) error {
 	cfg.App.Name = "Dooit"
 	cfg.Database.URL = "sqlite:" + services.DatabasePath(env)
 
@@ -67,12 +86,28 @@ func configure(cfg *config.Config, env *config.Env) {
 	cfg.Server.Host, cfg.Server.Port = at.host, at.port
 	cfg.Server.ShutdownTimeout = 5 * time.Second
 
-	// The session only carries a message to the next page. It is not worth a table, and
-	// its key does not have to outlive the process.
-	cfg.Session.Driver = "memory"
-	if cfg.App.Key == "" {
-		cfg.App.Key = crypt.GenerateKey(cfg.App.Cipher)
+	// A login has to be there after a restart, and logging out has to end it on the
+	// server. So a session is a file next to the database, sealed with the app key.
+	// It is not a row in the database, because Backup sends that whole file away.
+	if _, chosen := env.Lookup("SESSION_DRIVER"); !chosen {
+		cfg.Session.Driver = sessions
 	}
+	cfg.Session.Encrypt = true
+
+	// The login only travels over https. The app cannot go by the request: behind a
+	// proxy that ends https, such as Tailscale serve, it sees plain http. A browser
+	// makes an exception for localhost. Someone who opens the app over plain http from
+	// another machine has to say so, with SESSION_SECURE_COOKIE=false.
+	if _, chosen := env.Lookup("SESSION_SECURE_COOKIE"); !chosen {
+		cfg.Session.Secure = config.SecureAlways
+	}
+
+	if cfg.App.Key != "" {
+		return nil
+	}
+	key, err := appKey(services.AppKeyPath(env), cfg.App.Cipher)
+	cfg.App.Key = key
+	return err
 }
 
 type address struct {

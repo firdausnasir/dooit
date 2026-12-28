@@ -9,18 +9,35 @@ import (
 	"go.laravel.com/laraveltest"
 
 	"app/bootstrap"
+	"app/models"
 	"app/services"
 )
 
-// New starts the app with an empty database in memory. Nothing it writes outlives
-// the test.
+// Owner is who the tests are logged in as. The login is put on every request, so
+// there is no such row in the database.
+var Owner = models.User{ID: 1, Name: "Aina Tester"}
+
+// New starts the app with an empty database in memory, logged in as the owner.
+// Nothing it writes outlives the test.
 func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
+	t.Helper()
+	return Guest(t, with...).ActingAs(&Owner)
+}
+
+// Guest starts the app like New, with nobody logged in and no owner made yet.
+func Guest(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 	t.Helper()
 	return start(t, filepath.Join(t.TempDir(), "test.db"), append(with, laraveltest.RefreshDatabase))
 }
 
 // OnDisk starts the app with a database file, for what needs a real one.
 func OnDisk(t testing.TB, path string, with ...laraveltest.Option) *laraveltest.Client {
+	t.Helper()
+	return GuestOnDisk(t, path, with...).ActingAs(&Owner)
+}
+
+// GuestOnDisk starts the app like OnDisk, with nobody logged in.
+func GuestOnDisk(t testing.TB, path string, with ...laraveltest.Option) *laraveltest.Client {
 	t.Helper()
 	return start(t, path, with)
 }

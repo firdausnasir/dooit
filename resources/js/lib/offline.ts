@@ -16,7 +16,23 @@ export async function setKeeping(on: boolean) {
         return;
     }
     await caches.open(OFF);
+    await forgetPages();
+}
+
+/** Removes the screens that are kept on this device. The server said: log in first. */
+export async function forgetPages() {
+    if (!canKeep) return;
     for (const name of await caches.keys()) if (name.startsWith('pages ')) await caches.delete(name);
+}
+
+/** Removes everything of the owner's from this device, for logging out. It never fails. */
+export async function forget() {
+    try {
+        await forgetPages();
+        if (canKeep) await caches.delete('inbox');
+    } catch {
+        // A browser that keeps nothing has nothing to remove.
+    }
 }
 
 /** Earlier versions of the app wrote the choice down somewhere else. */
