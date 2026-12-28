@@ -35,7 +35,6 @@ const remove = (s: Statement) =>
     <div class="mx-auto max-w-2xl space-y-6">
         <div class="mx-auto max-w-md" :style="{ viewTransitionName: sharedName('card', card.id) }">
             <PayCard
-                :id="card.id"
                 :name="card.name"
                 :line="card.line"
                 :account="card.kind === 'account'"

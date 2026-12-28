@@ -31,17 +31,7 @@ const pick = (s: Shop) =>
             </template>
         </Band>
         <Rows v-if="shops.length">
-            <Row
-                v-for="s in shops"
-                :key="s.id"
-                chevron
-                :icon="iconOf(s.category)"
-                :group="s.category"
-                :title="s.name"
-                :small="`Usually ${s.usual}`"
-                :value="s.category"
-                @press="pick(s)"
-            />
+            <Row v-for="s in shops" :key="s.id" chevron :icon="iconOf(s.category)" :title="s.name" :small="`Usually ${s.usual}`" :value="s.category" @press="pick(s)" />
         </Rows>
     </div>
 </template>

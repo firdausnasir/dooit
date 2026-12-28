@@ -4,7 +4,9 @@
 // here does arithmetic on money.
 import { computed, onMounted, ref } from 'vue';
 
-const props = defineProps<{ value: string; hero?: boolean }>();
+// room is the longest number this one will ever be swapped for. The type is set for it,
+// so the number is as large on one month as on the next.
+const props = defineProps<{ value: string; hero?: boolean; room?: number }>();
 
 const DIGITS = '0123456789';
 const cut = computed(() => {
@@ -14,7 +16,10 @@ const cut = computed(() => {
 const chars = computed(() => [...props.value].map((char, i) => ({ char, digit: DIGITS.indexOf(char), cents: i >= cut.value })));
 
 // The stage gives the number all the room it has, so a longer number gets smaller type.
-const fit = computed(() => ({ 8: 34, 9: 29, 10: 25, 11: 23 })[props.value.length] ?? (props.value.length < 8 ? 38 : 20));
+const fit = computed(() => {
+    const length = Math.max(props.value.length, props.room ?? 0);
+    return { 8: 34, 9: 29, 10: 25, 11: 23 }[length] ?? (length < 8 ? 38 : 20);
+});
 
 const rolled = ref(false);
 onMounted(() => requestAnimationFrame(() => (rolled.value = true)));
@@ -31,8 +36,8 @@ onMounted(() => requestAnimationFrame(() => (rolled.value = true)));
         <span aria-hidden="true" class="flex items-baseline">
             <template v-for="(c, i) in chars" :key="`${chars.length}-${i}`">
                 <span v-if="c.digit < 0" :class="{ 'text-[0.46em] opacity-55': c.cents }">{{ c.char }}</span>
-                <!-- The slot is as wide as its own digit, so the number is spaced like text. -->
-                <span v-else class="relative inline-block overflow-y-clip" :class="{ 'text-[0.46em] opacity-55': c.cents }">
+                <!-- Every digit has a slot of the same width, in any font. A digit rolls on in its place, and the digits after it stay where they are. -->
+                <span v-else class="relative inline-block w-[0.5em] overflow-y-clip text-center" :class="{ 'text-[0.46em] opacity-55': c.cents }">
                     <span class="invisible">{{ c.char }}</span>
                     <span
                         class="absolute inset-x-0 top-0 flex flex-col items-center transition-transform duration-900 ease-(--ease-out)"

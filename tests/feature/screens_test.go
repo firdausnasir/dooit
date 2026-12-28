@@ -18,7 +18,7 @@ import (
 // Every screen opens, with a full ledger and with an empty one.
 func TestScreens(t *testing.T) {
 	client := at(t, "2027-01-20")
-	client.Get("/").AssertOK().AssertInertia("Months/Index").AssertProp("open", nil).AssertPropCount("months", 0).AssertPropCount("questions", 0)
+	client.Get("/").AssertOK().AssertInertia("Months/Index").AssertPropMissing("month").AssertPropCount("questions", 0)
 	client.Get("/cards").AssertOK().AssertInertia("Cards/Index").AssertPropCount("cards", 0)
 	client.Get("/settings/shops").AssertOK().AssertInertia("Settings/Shops")
 	client.Get("/settings/transfers").AssertOK().AssertInertia("Settings/Transfers")
@@ -26,11 +26,16 @@ func TestScreens(t *testing.T) {
 	add(t, client, "1111", "2026-11-01", "2026-11-30", bought(t, "2026-11-10", "GROCER", 10000))
 	add(t, client, "1111", "2026-12-01", "2026-12-31", bought(t, "2026-12-10", "GROCER", 7000),
 		statement.Row{Date: tests.On(t, "2026-12-12"), Description: "PAYMENT RECEIVED", Cents: 10000, Direction: statement.MoneyIn})
-	client.Get("/").AssertProp("open.ref", "2026-12").AssertProp("months.1.total", "100.00").AssertPropMissing("months.0.cards").AssertProp("newTotal", "December 2026 is 70.00")
+	// Home is the newest month on the page of every month, so nothing but the numbers
+	// changes on the way from one to the other.
+	client.Get("/").AssertInertia("Months/Show").AssertProp("month.ref", "2026-12").AssertProp("months.1.total", "100.00").AssertPropMissing("months.0.cards").
+		AssertProp("newTotal", "December 2026 is 70.00")
 	client.Get("/months/2026-12").AssertOK().AssertInertia("Months/Show").AssertProp("month.before", "2026-11").AssertProp("month.after", "").
 		AssertProp("month.cards.0.line", "Card 1111").
 		// The reel on a month leads to every other month, so it gets their totals too.
-		AssertPropCount("months", 2).AssertProp("months.1.total", "100.00").AssertPropMissing("months.0.cards")
+		AssertPropCount("months", 2).AssertProp("months.1.total", "100.00").AssertPropMissing("months.0.cards").
+		// Under the reel: the year of this month, and a usual month.
+		AssertProp("year.year", "2026").AssertProp("year.total", "170.00").AssertProp("usual.average", "85.00").AssertProp("usual.full", 2)
 	client.Get("/months/2026-12/statements").AssertOK().AssertInertia("Months/Statements").AssertProp("month.statements.0.name", "X").AssertPropMissing("months")
 	client.Get("/months/2026-12/compare").AssertOK().AssertInertia("Months/Compare").AssertProp("month.compare.diff", "30.00 less")
 	client.Get("/months/2026-11/compare").AssertNotFound().AssertInertia("Error") // there is no month before it

@@ -23,20 +23,37 @@ type row struct {
 	Label  string `json:"label"`
 }
 
-// Index is the first screen: the newest month, and every month before it.
+// Index is the first screen. It is the newest month on the page of every other month,
+// so that moving from it to another month changes the numbers and nothing else.
 func Index(r *web.Request) *web.Response {
 	v, err := services.From(r).Ledger.State(r)
 	if err != nil {
 		return web.Fail(err)
 	}
-	props := inertia.Props{"months": rows(v), "years": v.Years, "last12": v.Last12, "open": nil}
-	if m, ok := v.Month(v.Open); ok {
-		props["open"] = m
+	props, ok := screen(v, v.Open)
+	if !ok {
+		return inertia.Render("Months/Index", inertia.Props{}) // nothing added yet
 	}
-	return inertia.Render("Months/Index", props)
+	return inertia.Render("Months/Show", props)
 }
 
-// rows is every month, the newest first, as the reel and the history show them.
+// screen is what the page of a month shows: the month, the other months for its reel,
+// and the two numbers under the reel, which are its year and a usual month.
+func screen(v ledger.StateView, month string) (inertia.Props, bool) {
+	m, ok := v.Month(month)
+	if !ok {
+		return nil, false
+	}
+	props := inertia.Props{"month": m, "months": rows(v), "year": nil, "usual": v.Last12}
+	for _, y := range v.Years {
+		if y.Year == m.Year {
+			props["year"] = y
+		}
+	}
+	return props, true
+}
+
+// rows is every month, the newest first, as the reel shows them.
 func rows(v ledger.StateView) []row {
 	out := make([]row, len(v.Months))
 	for i, m := range v.Months {
@@ -59,13 +76,16 @@ func page(r *web.Request, component string) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	if component == "Months/Show" {
+		props, ok := screen(v, r.PathValue("month"))
+		if !ok {
+			return web.Abort(http.StatusNotFound)
+		}
+		return inertia.Render(component, props)
+	}
 	m, ok := v.Month(r.PathValue("month"))
 	if !ok || component == "Months/Compare" && m.Compare == nil {
 		return web.Abort(http.StatusNotFound)
 	}
-	props := inertia.Props{"month": m}
-	if component == "Months/Show" {
-		props["months"] = rows(v)
-	}
-	return inertia.Render(component, props)
+	return inertia.Render(component, inertia.Props{"month": m})
 }

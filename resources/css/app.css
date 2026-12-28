@@ -4,18 +4,12 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* The colours of the light on the stage. As registered colours they can fade from one
+/* The colour of the light on the stage. As a registered colour it can fade from one
    month's verdict to the next. */
 @property --mood {
     syntax: '<color>';
     inherits: true;
-    initial-value: #8f9bff;
-}
-
-@property --mood-far {
-    syntax: '<color>';
-    inherits: true;
-    initial-value: #4fd8ff;
+    initial-value: #c3c8e6;
 }
 
 /* Four voices. Inter says things, Bricolage says the numbers that matter, Instrument
@@ -51,11 +45,16 @@
     src: url('../../node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2') format('woff2-variations');
 }
 
-/* A month is put on a stage: a dark room, one huge number, and light in the colour of
-   the verdict. Lime is Dooit itself, and a month that cost less. Coral is a month that
-   cost more. Blue is a month with nothing to say yet. Around the stage the page is
-   paper by day and night by night. Text needs a contrast of 4.5:1, shapes with a
-   meaning need 3:1. */
+/* Colour is kept for what it has to say, in this order:
+   1. Ink and paper. Nearly everything: text, boxes, tiles, cards. More ink means more
+      money, or more weight.
+   2. The light on the stage. The verdict on a month: lime when it cost less than the
+      one before, coral when it cost more, pale when there is nothing to say.
+   3. Lime, away from the stage. The one thing to press: adding statements, sending a
+      form, a row that needs an answer. And Dooit's eyes.
+   4. Coral, small. Something needs a look: a statement is missing, a total differs.
+   A group of spending and a card have no colour of their own. Text needs a contrast of
+   4.5:1, shapes with a meaning need 3:1. */
 :root {
     --background: #f3f1ea;
     --foreground: #0b0d1c;
@@ -87,11 +86,7 @@
     --ink-muted: #a9adc8;
     --ink-line: rgb(255 255 255 / 0.1);
     --more: #ff8a6b;
-    --calm: #8f9bff;
-    /* A group of spending has its own hue, at one lightness, so ink reads on all of them. */
-    --cat-l: 0.86;
-    --cat-c: 0.125;
-    --cat-ink: 0.42;
+    --calm: #c3c8e6;
     --radius: 0.75rem;
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -123,7 +118,6 @@
     --quiet: #6d7399;
     --ink: #0c0f24;
     --ink-raised: #1d2143;
-    --cat-ink: 0.84;
 }
 
 @theme inline {
@@ -338,23 +332,19 @@
     .stage {
         @apply relative isolate overflow-hidden bg-ink text-ink-foreground;
         --mood: var(--calm);
-        --mood-far: #4fd8ff;
-        transition:
-            --mood 0.9s var(--ease-out),
-            --mood-far 0.9s var(--ease-out);
+        transition: --mood 0.9s var(--ease-out);
     }
 
     .stage[data-mood='less'] {
         --mood: var(--neon);
-        --mood-far: #35e0a1;
     }
 
     .stage[data-mood='more'] {
         --mood: var(--more);
-        --mood-far: #ff4f9a;
     }
 
-    /* The light. Three soft lamps that drift, behind a grid of dots that fades out. */
+    /* The light. Two soft lamps that drift, behind a grid of dots that fades out. They
+       are dim enough for text to read on top of them. */
     .aurora {
         position: absolute;
         inset: 0;
@@ -375,7 +365,7 @@
         top: 0;
         right: 0;
         translate: 42% -52%;
-        opacity: 0.6;
+        opacity: 0.45;
     }
 
     .aurora i:nth-child(2) {
@@ -383,18 +373,9 @@
         bottom: 0;
         left: 0;
         translate: -40% 58%;
-        opacity: 0.42;
-        background: radial-gradient(closest-side, var(--mood-far), transparent);
+        opacity: 0.22;
         animation-duration: 28s;
         animation-direction: alternate-reverse;
-    }
-
-    .aurora i:nth-child(3) {
-        width: max(14rem, 30%);
-        top: 34%;
-        left: 46%;
-        opacity: 0.12;
-        animation-duration: 34s;
     }
 
     .aurora::after {
@@ -448,133 +429,30 @@
         background-image: repeating-linear-gradient(-45deg, currentColor 0 2px, transparent 2px 6px);
     }
 
-    /* A group of spending, in its own colour. data-cat names the group. */
-    [data-cat] {
-        --h: 265;
-        --c: 0.02;
+    /* A tile of the mosaic. --tone is how much ink it has, and a deep one has light text. */
+    .tile {
+        background: color-mix(in oklab, var(--foreground) calc(var(--tone, 10) * 1%), var(--card));
+        color: var(--foreground);
     }
 
-    [data-cat='Loans'] {
-        --h: 285;
-        --c: var(--cat-c);
+    .tile[data-deep] {
+        color: var(--card);
     }
 
-    [data-cat='Pay later and instalments'] {
-        --h: 325;
-        --c: var(--cat-c);
+    /* One word in coral: this needs a look. */
+    .flag {
+        @apply rounded-full bg-more px-2 py-0.5 font-mono text-[10px] font-semibold tracking-[0.08em] text-ink uppercase;
     }
 
-    [data-cat='Giving'] {
-        --h: 168;
-        --c: var(--cat-c);
-    }
-
-    [data-cat='Food and groceries'] {
-        --h: 142;
-        --c: var(--cat-c);
-    }
-
-    [data-cat='Health'] {
-        --h: 12;
-        --c: var(--cat-c);
-    }
-
-    [data-cat='Bills'] {
-        --h: 92;
-        --c: var(--cat-c);
-    }
-
-    [data-cat='Subscriptions'] {
-        --h: 305;
-        --c: var(--cat-c);
-    }
-
-    [data-cat='Transport'] {
-        --h: 62;
-        --c: var(--cat-c);
-    }
-
-    [data-cat='Travel'] {
-        --h: 225;
-        --c: var(--cat-c);
-    }
-
-    [data-cat='Fun'] {
-        --h: 352;
-        --c: var(--cat-c);
-    }
-
-    [data-cat='Education'] {
-        --h: 255;
-        --c: var(--cat-c);
-    }
-
-    [data-cat='Shopping'] {
-        --h: 35;
-        --c: var(--cat-c);
-    }
-
-    [data-cat='Cash and transfers'] {
-        --h: 195;
-        --c: var(--cat-c);
-    }
-
-    [data-cat='Bank fees'] {
-        --h: 118;
-        --c: 0.07;
-    }
-
-    /* Filled with the colour, for a tile. */
-    .cat {
-        background: oklch(var(--cat-l) var(--c) var(--h));
-        color: var(--neon-foreground);
-    }
-
-    /* Tinted with it, for an icon in a list. */
-    .cat-soft {
-        background: oklch(var(--cat-l) var(--c) var(--h) / 0.22);
-        color: oklch(var(--cat-ink) calc(var(--c) * 1.15) var(--h));
-    }
-
-    /* A card as it lies in a wallet. data-skin picks one of six. */
+    /* A card as the plastic it is. Every card is the same ink. */
     .plastic {
         @apply relative isolate overflow-hidden;
-        --from: #23286a;
-        --to: #5b4be8;
-        color: #f7f5ee;
-        background: linear-gradient(135deg, var(--from), var(--to));
+        color: var(--ink-foreground);
+        background: linear-gradient(135deg, var(--ink-raised), var(--ink));
         box-shadow:
             inset 0 0 0 1px rgb(255 255 255 / 0.14),
-            inset 0 1px 0 rgb(255 255 255 / 0.28),
-            0 -10px 24px -18px rgb(3 4 12 / 0.7);
-    }
-
-    .plastic[data-skin='1'] {
-        --from: #e4ff5a;
-        --to: #8fe872;
-        color: #0b0d1c;
-    }
-
-    .plastic[data-skin='2'] {
-        --from: #ff9a6b;
-        --to: #ff4f8b;
-        color: #0b0d1c;
-    }
-
-    .plastic[data-skin='3'] {
-        --from: #0e8f9c;
-        --to: #2b5cff;
-    }
-
-    .plastic[data-skin='4'] {
-        --from: #33374d;
-        --to: #11132a;
-    }
-
-    .plastic[data-skin='5'] {
-        --from: #f6dfae;
-        --to: #e8a45c;
-        color: #0b0d1c;
+            inset 0 1px 0 rgb(255 255 255 / 0.22),
+            0 18px 30px -24px rgb(3 4 12 / 0.7);
     }
 
     /* The print on the plastic: rings, the way a bank decorates a card. */

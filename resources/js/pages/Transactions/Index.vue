@@ -47,10 +47,10 @@ watch(
     <div class="mx-auto max-w-2xl space-y-6">
         <!-- What was pressed to get here has grown into the top of the page. -->
         <div v-if="card" class="mx-auto max-w-md" :style="{ viewTransitionName: sharedName('card', card.id) }">
-            <PayCard :id="card.id" :name="card.name" :line="card.line" :amount="list.total" :account="card.kind === 'account'" />
+            <PayCard :name="card.name" :line="card.line" :amount="list.total" :account="card.kind === 'account'" />
         </div>
-        <section v-else-if="category" class="cat rounded-[2rem] p-5 sm:p-7" :data-cat="category" :style="{ viewTransitionName: sharedName('group', category) }">
-            <span class="grid size-11 place-items-center rounded-2xl bg-black/10"><component :is="iconOf(category)" class="size-5.5" aria-hidden="true" /></span>
+        <section v-else-if="category" class="rounded-[2rem] bg-ink p-5 text-ink-foreground sm:p-7" :style="{ viewTransitionName: sharedName('group', category) }">
+            <span class="grid size-11 place-items-center rounded-2xl bg-white/10"><component :is="iconOf(category)" class="size-5.5" aria-hidden="true" /></span>
             <p class="mt-7 font-mono text-[11px] font-medium tracking-[0.1em] uppercase opacity-70">{{ category }} in {{ month.name }}</p>
             <Amount class="mt-2 text-6xl!" :value="list.total" />
         </section>

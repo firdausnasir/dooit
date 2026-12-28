@@ -1,12 +1,21 @@
 <script setup lang="ts">
-// Who paid: the cards of the month as a stack in a wallet. Each card shows its top edge,
-// with its name and what went on it, and the one in front shows its whole face.
-import { Link } from '@inertiajs/vue3';
-import PayCard from '@/components/PayCard.vue';
-import { monthPath, plural, sharedName } from '@/lib/text';
+// Who paid: the cards of the month as a list, the one that paid most first. A list
+// reads the same with two cards and with twenty. It shows the first few, and every card
+// that needs a look however little went on it.
+import { CreditCard } from '@lucide/vue';
+import { computed, ref } from 'vue';
+import Entry from '@/components/Entry.vue';
+import { monthPath, plural } from '@/lib/text';
 import type { Month } from '@/types';
 
-defineProps<{ month: Month }>();
+const props = defineProps<{ month: Month }>();
+
+const FIRST = 5;
+const all = ref(false);
+const listed = computed(() => {
+    const cards = props.month.cards;
+    return all.value || cards.length <= FIRST + 1 ? cards : cards.filter((c, i) => i < FIRST || c.missing || c.differs);
+});
 </script>
 
 <template>
@@ -15,19 +24,18 @@ defineProps<{ month: Month }>();
             <h2 class="font-display text-xl font-bold tracking-tight sm:text-2xl">Who paid</h2>
             <span class="eyebrow">{{ plural(month.cards.length, 'card') }}</span>
         </header>
-        <ul class="@container">
-            <!-- A card is 63cqw tall. The next one covers all of it but its top edge. -->
-            <li v-for="(c, i) in month.cards" :key="c.id" class="relative" :class="{ '-mt-[calc(63.05cqw-4.6rem)]': i }">
-                <Link
-                    :href="monthPath(month.ref, 'card', c.id)"
-                    prefetch
-                    view-transition
-                    class="block rounded-[1.4rem] transition-transform duration-300 ease-(--ease-out) outline-none hover:-translate-y-2 focus-visible:-translate-y-2 focus-visible:ring-3 focus-visible:ring-ring/60"
-                    :style="{ viewTransitionName: sharedName('card', c.id) }"
-                >
-                    <PayCard :id="c.id" :name="c.name" :line="c.line" :amount="c.amount || '–'" :tag="c.missing ? 'Missing' : c.differs ? 'Check' : null" />
-                </Link>
-            </li>
+        <ul>
+            <Entry
+                v-for="c in listed"
+                :key="c.id"
+                :to="monthPath(month.ref, 'card', c.id)"
+                :icon="CreditCard"
+                :title="c.name"
+                :small="c.line"
+                :value="c.amount || '–'"
+                :flag="c.missing ? 'Missing' : c.differs ? 'Check' : undefined"
+            />
+            <Entry v-if="listed.length < month.cards.length" :title="`Show all ${month.cards.length}`" class="font-semibold" @press="all = true" />
         </ul>
     </section>
 </template>

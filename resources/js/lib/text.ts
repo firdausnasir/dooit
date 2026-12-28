@@ -4,6 +4,12 @@ export const pathOf = (...parts: (string | number)[]) => `/${parts.map(encodeURI
 export const monthPath = (month: string, ...parts: (string | number)[]) => pathOf('months', month, ...parts);
 
 /**
+ * How a link goes from one month to another: the page stays, with its scroll and what was
+ * opened on it, and the months that were looked at do not pile up behind the back button.
+ */
+export const STAY = { replace: true, preserveState: true, preserveScroll: true } as const;
+
+/**
  * The name two pages give to the same thing, so that it moves from its place on one to
  * its place on the other.
  */
