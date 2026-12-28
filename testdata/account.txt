@@ -1,0 +1,16 @@
+                               CIMB BANK BERHAD
+   Savings Account Statement                       Account Number : 7012345678
+   Statement Period : 01/12/2026 - 31/12/2026
+
+   Date         Description                          Amount          Balance
+
+                OPENING BALANCE                                      2,000.00
+   01/12/2026   SALARY ACME SDN BHD                  5,000.00+       7,000.00
+   03/12/2026   DEBIT CARD PAYMENT                      45.90-       6,954.10
+                VILLAGE GROCER BANGSAR
+   10/12/2026   DUITNOW TRANSFER                       300.00-       6,654.10
+                MY OTHER ACCOUNT
+   15/12/2026   DUITNOW QR                              18.00-       6,636.10
+                NASI KANDAR PELITA 60123456789
+   27/12/2026   JOMPAY 5678                          1,000.00-       5,636.10
+                CLOSING BALANCE                                      5,636.10

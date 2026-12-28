@@ -1,0 +1,284 @@
+@import (reference) 'framework7/less/mixins.less';
+@import (reference) 'framework7/less/vars.less';
+@import 'framework7/framework7.less';
+@import 'framework7/components/checkbox/checkbox.less';
+@import 'framework7/components/dialog/dialog.less';
+@import 'framework7/components/fab/fab.less';
+@import 'framework7/components/form/form.less';
+@import 'framework7/components/input/input.less';
+@import 'framework7/components/panel/panel.less';
+@import 'framework7/components/popup/popup.less';
+@import 'framework7/components/preloader/preloader.less';
+@import 'framework7/components/progressbar/progressbar.less';
+@import 'framework7/components/pull-to-refresh/pull-to-refresh.less';
+@import 'framework7/components/radio/radio.less';
+@import 'framework7/components/sheet/sheet.less';
+@import 'framework7/components/toast/toast.less';
+@import 'framework7/components/toggle/toggle.less';
+
+/* ---- Dooit on top of Framework7 ----
+   60/30/10: backgrounds, then navy and blue, then neon yellow. Neon is for what is picked,
+   the main button and what needs you. On white it is deeper and has a dark lime edge.
+   Text needs 4.5:1, shapes that carry meaning need 3:1. */
+
+@font-face { font-family: Inter; font-weight: 400 700; font-display: swap; src: url('./Inter-latin-wght.woff2') format('woff2'); }
+
+:root {
+  --ink: #10162E; --muted: #58617E; --ground: #F1F3F9; --ground-0: #F1F3F900; --paper: #FFFFFF; --inner: #F1F3F9; --rule: #D5DBE8; --quiet: #7682B0; --track: #E3E8F3; --strong: #26336F; --on-strong: #FFFFFF; --message: #FFFFFF;
+  --neon: #E0F224; --neon-edge: #6E7D00; --on-neon: #10162E; --bad: #B3261E; --bar: #E4E9F5; --pick: #26336F; --on-pick: #FFFFFF;
+  --f7-list-font-size: 16px; --f7-list-item-title-white-space: normal; --f7-list-item-title-line-height: 1.3; --f7-list-item-footer-font-size: 13px; --f7-list-item-footer-line-height: 1.35;
+  --f7-list-item-min-height: 46px; --f7-list-item-padding-vertical: 7px; --f7-list-item-after-font-size: 16px; --f7-list-item-after-font-weight: 600; --f7-list-margin-vertical: 16px;
+  --f7-list-item-media-margin: 12px; --f7-page-master-width: 372px; --f7-page-master-border-width: 0px; --f7-panel-width: 232px; --f7-progressbar-height: 6px; --f7-progressbar-border-radius: 6px;
+}
+.dark {
+  --ink: #F5F7FF; --muted: #A3ADCB; --ground: #0D1224; --ground-0: #0D122400; --paper: #171E3A; --inner: #0F1529; --rule: #2B355F; --quiet: #6B7AB8; --track: #27315A; --strong: #B3C0F3; --on-strong: #141B34; --message: #2B355F;
+  --neon: #EAF44E; --neon-edge: transparent; --on-neon: #141B34; --bad: #FF9A8F; --bar: #171E3A; --pick: #B3C0F3; --on-pick: #141B34;
+  --f7-ios-primary: #B3C0F3; --f7-ios-primary-rgb: 179, 192, 243; --f7-ios-primary-shade: #9AABEE; --f7-ios-primary-tint: #CCD5F7;
+  --f7-color-red: #FF9A8F;
+}
+.ios, .ios .dark, .ios.dark {
+  --f7-font-family: Inter, system-ui, sans-serif;
+  --f7-text-color: var(--ink); --f7-page-bg-color: var(--ground); --f7-bars-bg-color: var(--ground); --f7-bars-text-color: var(--ink);
+  --f7-list-font-size: 16px; --f7-list-strong-bg-color: var(--paper); --f7-list-item-border-color: var(--rule); --f7-list-inset-border-radius: 20px;
+  --f7-list-item-after-text-color: var(--ink); --f7-list-item-footer-text-color: var(--muted); --f7-list-item-min-height: 46px; --f7-list-item-padding-vertical: 7px; --f7-list-margin-vertical: 16px;
+  --f7-list-chevron-icon-color: var(--quiet); --f7-block-title-text-color: var(--muted); --f7-navbar-height: 60px; --f7-navbar-subtitle-text-color: var(--muted); --f7-navbar-subtitle-font-size: 12px;
+}
+.md, .md .dark, .md.dark {
+  --f7-font-family: Inter, system-ui, sans-serif; --f7-text-color: var(--ink); --f7-list-chevron-icon-color: var(--quiet);
+  --f7-md-primary: var(--strong); --f7-md-on-primary: var(--on-strong); --f7-md-surface-5: var(--message); --f7-md-surface-variant: var(--track); --f7-md-surface-2: var(--bar); --f7-md-surface-3: var(--bar); --f7-md-secondary-container: var(--pick); --f7-md-on-secondary-container: var(--on-pick);
+  --f7-md-surface: var(--ground); --f7-md-surface-1: var(--paper); --f7-md-on-surface: var(--ink); --f7-md-on-surface-variant: var(--muted); --f7-md-outline: var(--rule);
+  --f7-list-font-size: 16px; --f7-list-inset-border-radius: 16px; --f7-list-item-after-text-color: var(--ink); --f7-list-item-after-font-size: 16px; --f7-list-item-min-height: 48px; --f7-list-item-padding-vertical: 7px; --f7-list-margin-vertical: 16px;
+  --f7-navbar-height: 60px; --f7-navbar-title-font-size: 20px; --f7-navbar-subtitle-font-size: 13px; --f7-block-title-text-color: var(--muted);
+}
+.ios, .md { --f7-block-title-font-size: 14px; --f7-block-title-font-weight: 600; --f7-block-title-line-height: 1.43; --f7-block-title-margin-bottom: 6px; --f7-block-margin-vertical: 20px; }
+.ios .navbar-inner { padding-top: calc(8px + var(--f7-safe-area-top)); padding-bottom: 8px; }
+/* What scrolls under the header fades out before it reaches the title. */
+/* No blur: it is slow in Safari. The end of the fade is the same colour without strength,
+   because Safari turns transparent into grey. */
+.ios .navbar-bg::before, .ios .toolbar::before { display: none; }
+.ios .navbar-bg::after { background-image: linear-gradient(to bottom, var(--ground) 70%, var(--ground-0)); }
+html.ios .toolbar.toolbar-bottom::after { background-image: linear-gradient(to top, var(--ground), var(--ground-0)); }
+.page-master .navbar .title { margin-inline: 0 auto; text-align: left; }
+
+/* Type. One family on every device and three weights:
+   400 for text, 600 for amounts, labels and everything that can be pressed, 700 for titles
+   and the big amount. The same part has the same size and weight on every page. */
+:is(.ios, .md) .navbar .title { font-size: 18px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; }
+:is(.ios, .md) .page-master .navbar .title { font-size: 22px; }
+:is(.ios, .md) .navbar .subtitle { font-size: 13px; font-weight: 400; }
+:is(.ios, .md) :is(.navbar .link, .modal .done, .reveal, .toast .toast-button) { font-size: 15px; font-weight: 600; letter-spacing: 0; }
+:is(.ios, .md) :is(.button-large, .button.add, .fab .fab-text) { font-size: 16px; font-weight: 600; letter-spacing: 0; }
+:is(.ios, .md) .tabbar-label { font-size: 12px; font-weight: 600; letter-spacing: 0; }
+:is(.ios, .md) .menu .item-title { font-size: 15px; font-weight: 600; }
+:is(.ios, .md) .toast .toast-text { font-size: 15px; font-weight: 400; }
+:is(.ios, .md) .dialog-title { font-size: 18px; font-weight: 700; }
+:is(.ios, .md) .dialog-text { font-size: 15px; font-weight: 400; }
+:is(.ios, .md) .dialog-button { font-size: 16px; font-weight: 600; letter-spacing: 0; }
+:is(input, select, button, textarea) { font-family: inherit; }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Where the keyboard is. The library removes this from its buttons and fields. */
+html :focus-visible { outline: 3px solid var(--ink) !important; outline-offset: -3px; transition: none !important; }
+html :is(.button, .fab a, .reveal, .toggle):focus-visible, .toggle:has(:focus-visible) { outline: 3px solid var(--ink) !important; outline-offset: 2px; }
+html :is(.navbar .title, .modal-head):focus { outline: none !important; }
+html .menu :focus-visible { outline-color: #FFFFFF !important; }
+html .menu .item-selected:focus-visible { outline-color: #141B34 !important; }
+html :is(.item-link.item-selected, .fold.open > .item-link, .add-pane a):focus-visible { outline-color: var(--on-neon) !important; }
+label:has(> input:focus-visible) { outline: 3px solid var(--ink); outline-offset: -3px; }
+/* What gets the focus never stops under the header or the tab bar. */
+.page-content { scroll-padding: 72px 0 116px; }
+
+/* The library hides these inputs completely, and then no keyboard can reach them. */
+html :is(.toggle, .item-radio, .item-checkbox) > input[type] { display: block !important; position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+:is(.item-radio, .item-checkbox) { position: relative; }
+/* 44 points is the least that a finger hits well. */
+html .toggle > input[type] { inset: calc((var(--f7-toggle-height) - 44px) / 2) 0; height: 44px; }
+html :is(.modal .done, .dialog-button) { height: 44px; }
+
+/* A field can be pressed on its label too. */
+.item-input-wrap :is(input, select) { position: relative; z-index: 1; box-sizing: content-box !important; margin-top: -20px !important; padding-top: 20px !important; }
+.item-after, .amount, .year span { font-variant-numeric: tabular-nums; }
+.item-after { white-space: nowrap; }
+
+/* Icons of the library, as shapes that take the colour of the text. */
+i.glyph { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; }
+.glyph svg { width: 100%; height: 100%; fill: currentColor; }
+.item-media .glyph { width: 32px; height: 32px; padding: 6px; box-sizing: border-box; border-radius: 9px; background: var(--track); color: var(--strong); }
+.item-media .glyph.look { background: var(--neon); color: var(--on-neon); box-shadow: inset 0 0 0 1px var(--neon-edge); }
+.badge.color-yellow { height: auto; margin-right: 8px; padding: 2px 8px; background: var(--neon); color: var(--on-neon); box-shadow: inset 0 0 0 1px var(--neon-edge); font-size: 12px; font-weight: 600; }
+
+.logo { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--ink); font-size: 24px; font-weight: 700; letter-spacing: -.03em; }
+.logo rect { fill: var(--quiet); }
+.logo rect:last-child { fill: var(--neon); stroke: var(--neon-edge); }
+
+/* Add, and everything that is picked, is neon. */
+.button.add, .fab.add > a { --f7-touch-ripple-color: rgba(0, 0, 0, .16); background: var(--neon); color: var(--on-neon); box-shadow: inset 0 0 0 1.5px var(--neon-edge); }
+/* Solid enough that the labels stay readable over the text that passes behind them. */
+.ios { --f7-glass-bg-color: rgba(255, 255, 255, .9); }
+.ios.dark, .ios .dark { --f7-glass-bg-color: rgba(35, 43, 78, .92); }
+.ios .toolbar-pane.add-pane { flex: none; width: auto; background: var(--neon); box-shadow: inset 0 0 0 1.5px var(--neon-edge), 0 0 25px 0 rgba(0, 0, 0, .2); }
+.add-pane .tab-link-highlight { display: none; }
+.ios .toolbar .add-pane a { width: 64px; height: 100%; color: var(--on-neon) !important; }
+.fab.add > a { border-radius: 16px; }
+.md .tabbar-icons .tab-link-active { color: var(--ink); }
+.md .tabbar-icons .tab-link-active .glyph { color: var(--on-pick); }
+.list:not(.menu-list) .item-link.item-selected { background: var(--neon); color: var(--on-neon); box-shadow: inset 0 0 0 1.5px var(--neon-edge); }
+.list .item-link.item-selected :is(.item-title, .item-after, .item-footer) { color: inherit; }
+
+.view, .framework7-root { background: var(--ground); }
+.toggle { --f7-toggle-active-bg-color: var(--strong); }
+.dark .toggle { --f7-toggle-active-bg-color: #6B7FE0; }
+/* Off is an outline and on is filled, so the state does not depend on the colour. */
+.toggle { --f7-toggle-inactive-border-color: var(--quiet); --f7-toggle-inactive-knob-bg-color: var(--quiet); }
+.ios .toggle:not(:has(:checked))::before { background: none; box-shadow: inset 0 0 0 2px var(--quiet); }
+.ios .toggle:not(:has(:checked))::after { background: none; }
+.ios .toggle:has(:checked) { --f7-toggle-inactive-knob-bg-color: #FFFFFF; }
+html.ios.dark .button-fill.color-red, html.ios.dark .dialog-button.color-red { color: #FFFFFF !important; }
+
+.empty { padding: 24px 16px; text-align: center; color: var(--muted); }
+.empty h2 { margin: 24px 0 8px; color: var(--ink); font-size: 22px; }
+
+/* ---- the months ---- */
+.year { display: flex; align-items: baseline; gap: 8px; overflow: visible; margin-top: 20px; }
+.year b { color: var(--ink); font-size: 20px; font-weight: 700; }
+.year small { font-size: 13px; font-weight: 400; }
+.year span { margin-left: auto; color: var(--ink); font-size: 16px; font-weight: 600; }
+.months { overflow: hidden; border-radius: var(--f7-list-inset-border-radius); }
+.months > ul > li > .item-link .item-title { flex: none; min-width: 34px; }
+.months .track { flex: 1; margin: 0 12px; }
+.track .progressbar, .legend .progressbar { --f7-progressbar-bg-color: transparent; --f7-progressbar-progress-color: var(--quiet); height: 8px; border-radius: 4px; }
+.progressbar.hollow > span { background: repeating-linear-gradient(115deg, var(--quiet) 0 2.5px, transparent 2.5px 5px); box-shadow: inset 0 0 0 1px var(--quiet); }
+.item-selected .track .progressbar { --quiet: var(--on-neon); }
+.legend { display: flex; align-items: center; gap: 8px; margin: -6px 32px 0; color: var(--muted); font-size: 13px; }
+.legend .progressbar { flex: none; width: 28px; }
+
+/* Phone: the open month is neon from its name to its amount. */
+/* The list around the months cuts the corners, so no row has corners of its own. */
+html .months .fold > .item-link { border-radius: 0 !important; }
+html .months .fold > .item-link, .fold > .item-link .item-inner { transition: none; }
+.fold > .item-link > .item-content > .item-inner::before { content: 'chevron_down'; }
+.fold.open > .item-link > .item-content > .item-inner::before { content: 'chevron_up'; }
+.fold.open > .item-link .item-title { font-weight: 700; }
+.fold.open > .item-link { position: relative; z-index: 1; background: var(--neon); color: var(--on-neon); box-shadow: 0 2px 0 var(--neon); }
+.fold.open > .item-link .item-title { color: inherit; }
+.fold.open > .item-link .item-inner::after { background: none; }
+.fold.open > .item-link { --f7-list-chevron-icon-color: var(--on-neon); }
+.fold .month .total { margin: 0; padding: 0 16px 14px; background: var(--neon); color: var(--on-neon); }
+.fold .month .total p:not(.amount) { color: inherit; }
+.month .total p:not(.amount) { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.fold .month { padding-bottom: 14px; }
+.fold .month .list { margin: 10px 10px 0; }
+.fold .month .list ul { padding: 0; border-radius: 14px; background: var(--inner); }
+.fold .month .block-title { margin: 16px 22px 6px; }
+
+.total { margin: 4px 16px 16px; }
+.amount { margin: 0; font-size: ~"min(38px, calc(90vw / var(--length)))"; font-weight: 700; letter-spacing: -.03em; line-height: 1.15; }
+.amount span { margin-right: 2px; font-size: .5em; letter-spacing: 0; }
+.amount b { font-weight: inherit; }
+
+/* A bar under what it belongs to, as wide as the row. */
+.share .item-inner { flex-wrap: wrap; row-gap: 5px; }
+.share .item-title { flex: 1 1 0; }
+html .share .progressbar::after, html .track .progressbar::after, html .legend .progressbar::after { display: none; }
+.share .progressbar { --f7-progressbar-bg-color: var(--track); --f7-progressbar-progress-color: var(--strong); flex: 1 0 100%; height: 5px; }
+.line .item-title { flex: 1; min-width: 0; }
+.more .item-title { color: var(--strong); font-weight: 600; }
+
+.tool { display: grid; place-items: center; width: 44px; height: 44px; margin: -8px -10px -8px 4px; color: var(--muted); }
+.note { margin: 0 20px 12px; color: var(--muted); }
+.note.error { color: var(--bad); font-weight: 600; }
+.actions { margin: 0 16px 16px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.button-large { --f7-button-large-height: 48px; }
+.reveal { align-self: center; flex: none; width: auto; min-width: 64px; padding: 0; height: 44px; border: 0; background: none; color: var(--strong); }
+.answer { padding-bottom: 4px; }
+.answer .list { margin: 0; }
+.answer .list ul { padding: 0; background: none; }
+.list .item-link.item-selected .item-inner::after { background: none; }
+.list { --f7-input-info-text-color: var(--muted); --f7-label-text-color: var(--muted); --f7-input-placeholder-color: var(--muted); }
+.dark.md .list { --f7-input-bg-color: var(--ground); }
+.md .button-tonal { background: var(--track); color: var(--strong); }
+.ios .button-fill { --f7-button-fill-text-color: var(--on-strong); }
+
+/* Messages: over the tab bar on a phone, beside the menu on a desktop. */
+html .toast.message.toast-bottom { z-index: 13000; bottom: calc(92px + var(--f7-safe-area-bottom)); left: 16px; right: 16px; width: auto; margin: 0; border-radius: 16px; background: var(--message); color: var(--ink); box-shadow: 0 0 0 1px var(--rule), 0 8px 28px rgba(5, 8, 20, .28); }
+.toast.message .toast-content { padding-bottom: 10px; }
+.toast.message .toast-button { flex: none; width: auto; min-width: 68px; height: 44px; margin: -8px -8px -8px 8px; background: none; color: var(--strong); }
+
+html.md .toast.message.toast-bottom { bottom: calc(160px + var(--f7-safe-area-bottom)); }
+
+/* ---- something to finish or to choose ---- */
+html .popup.modal, html .sheet-modal.modal { --f7-sheet-bg-color: var(--ground); background: var(--ground); }
+.modal { display: none; flex-direction: column; background: var(--ground); color: var(--ink); }
+.sheet-modal.modal { height: auto; max-height: calc(100dvh - 40px - var(--f7-safe-area-top)); }
+.modal.modal-in, .modal.modal-out { display: flex; }
+.sheet-modal.modal > .sheet-modal-inner { display: flex; flex-direction: column; min-height: 0; height: auto; }
+.modal-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 16px 10px 20px; outline: none; }
+.modal-head h2, .ask { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.25; }
+.ask { margin: 4px 20px 12px; font-size: 17px; }
+.modal-head .done { flex: none; width: auto; }
+.modal-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(8px + var(--f7-safe-area-bottom)); }
+.modal-body .list:first-child { margin-top: 4px; }
+.modal-foot { flex: none; display: grid; gap: 10px; padding: 12px 16px calc(16px + var(--f7-safe-area-bottom)); }
+.modal-body:not(:last-child) { padding-bottom: 0; }
+.reading { margin: 4px 20px 16px; }
+
+html.dropping body::after { content: 'Drop your statements'; position: fixed; inset: 0; z-index: 20000; display: grid; place-items: center; background: rgba(5, 8, 20, .87); color: #FFFFFF; font-size: 32px; font-weight: 700; }
+.away { padding: 25vh 24px; text-align: center; }
+
+@media (hover: hover) and (pointer: fine) {
+  * { scrollbar-width: thin; scrollbar-color: var(--quiet) transparent; }
+  .item-link:hover:not(.item-selected) { background: rgba(118, 130, 176, .12); }
+}
+/* Larger text of the device, see theme.js. Bars and the big amount keep their size, as in
+   the apps of the phone itself. */
+.navbar, .toolbar, .amount, .fab { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html .list .item-title { overflow: visible; overflow-wrap: anywhere; }
+.year { flex-wrap: wrap; }
+.large .list:not(.months) .item-inner { flex-wrap: wrap; }
+.large .list:not(.months) .item-title { flex: 1 1 100%; }
+.large .list:not(.months) .item-after { margin-left: 0; padding-left: 0; }
+.large .months .track { margin: 0 6px; }
+.large .list:not(.months) .item-input .item-inner { flex-wrap: nowrap; }
+.block-title { overflow: visible; }
+.password .item-input-wrap { min-width: 0; }
+@media (prefers-contrast: more) {
+  :root { --muted: var(--ink); --rule: #58617E; --quiet: #46507A; }
+  .dark { --muted: var(--ink); --rule: #A3ADCB; --quiet: #B3C0F3; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+@media (prefers-reduced-transparency: reduce) { .ios, .ios.dark, .ios .dark { --f7-glass-bg-color: var(--paper); } }
+
+/* ---- desktop ---- */
+@media (min-width: 960px) {
+  .page-content { scroll-padding-bottom: 16px; }
+  html .toast.message.toast-bottom.toast-bottom { bottom: 24px; left: 248px; right: auto; min-width: 340px; max-width: 440px; }
+  .page .actions .button { width: auto; min-width: 180px; }
+  .menu.dark { --paper: #161E3D; --f7-panel-bg-color: #161E3D; --f7-menu-list-item-selected-bg-color: #B3C0F3; --f7-menu-list-item-selected-text-color: #141B34; --f7-menu-list-item-min-height: 44px; background: #161E3D; color: #FFFFFF; }
+  .menu nav { display: flex; flex-direction: column; gap: 16px; height: 100%; padding: 20px 12px; box-sizing: border-box; }
+  .menu .logo { padding: 0 12px; color: #FFFFFF; }
+  .menu .list { margin: 0; }
+  .menu .list ul { background: none; }
+  .menu .item-media .glyph { padding: 4px; background: none; color: inherit; }
+  /* Add never moves: the top right of every page. The header beside it keeps its place free. */
+  .button.add { position: absolute; z-index: 600; top: 8px; right: 16px; gap: 6px; width: auto; height: 44px; padding: 0 18px 0 14px; }
+  .button.add .glyph { width: 20px; height: 20px; }
+  html .page-master-detail .navbar .navbar-inner { padding-right: 124px; }
+  html .page-master-detail .navbar .title { font-size: 22px; }
+  @media (max-width: 1199px) { html :is(.page-master, .page-master-detail) .navbar .title { font-size: 18px; } }
+  .page-master-detail .amount { font-size: 48px; }
+  .page-master-detail .month .amount b { position: relative; isolation: isolate; }
+  html:not(.dark) .page-master-detail .month .amount b::before { content: ''; position: absolute; z-index: -1; inset: 60% -4px 10%; border-radius: 6px; background: var(--neon); }
+  .dark .page-master-detail .month .amount b { color: var(--neon); }
+  .page-master-detail .page-content { container-type: inline-size; }
+  @container (min-width: 660px) {
+    .summary ul { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 12px; background: none; }
+    .summary li { border-radius: 16px; background: var(--paper); overflow: hidden; }
+    .summary :is(.item-link, .item-content) { height: 100%; }
+    .summary .item-inner::after { display: none; }
+    .columns { display: grid; grid-template-columns: 1fr 1fr; }
+    .columns > div:first-child .list { margin-right: 6px; }
+    .columns > div:last-child .list { margin-left: 6px; }
+    .columns > div:last-child .block-title { margin-left: 6px; }
+  }
+}

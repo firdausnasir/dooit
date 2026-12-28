@@ -1,0 +1,9 @@
+.git
+.github
+data
+key
+/dist/*
+!/dist/.gitkeep
+**/node_modules
+*.pdf
+!testdata/*.pdf

@@ -1,0 +1,28 @@
+services:
+  dooit:
+    build: .
+    image: dooit
+    restart: unless-stopped
+    # The app has no login. Keep it on this machine or a private network such as Tailscale.
+    ports:
+      - "${DOOIT_BIND:-127.0.0.1}:${DOOIT_PORT:-8787}:8787"
+    # The user that owns ./data and ./key on the host.
+    user: "${DOOIT_UID:-1000}:${DOOIT_GID:-1000}"
+    environment:
+      # Both are read on the first start only. After that, use Settings in the app.
+      # The day of the month a cycle starts on, 1 to 31.
+      DOOIT_CYCLE_DAY: "${DOOIT_CYCLE_DAY:-1}"
+      # PDF passwords, comma separated.
+      DOOIT_PDF_PASSWORDS: "${DOOIT_PDF_PASSWORDS:-}"
+    volumes:
+      - ./data:/data
+      # Holds the key that seals saved PDF passwords. It is apart from the data, so
+      # a copy of the database alone does not give the passwords away.
+      - ./key:/key
+    # Uploaded PDFs only ever exist in this in-memory folder.
+    tmpfs:
+      - /tmp:size=96m,mode=1777
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
