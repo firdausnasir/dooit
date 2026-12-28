@@ -32,9 +32,6 @@ the menu of Chrome on Android. It then opens full screen, and:
 - On Android, share a PDF from another app to Dooit to add it. An iPhone does not allow this.
 - It updates itself when it comes back to the screen.
 
-The layout and colours are the same everywhere, but the parts look like the phone: Liquid Glass
-on an iPhone, Material on Android. Both come from Framework7. A desktop uses the iPhone parts.
-
 | Variable | Default | Purpose |
 |---|---|---|
 | `DOOIT_BIND` | `127.0.0.1` | Host address to listen on |
@@ -64,7 +61,7 @@ The last two are read on the first start only. After that, change them in Settin
 - Each statement is checked against its own printed balances or totals. If they do not
   match, the app says so.
 
-Spending is sorted into groups by shop name, using the list in `categories.go`. Names it
+Spending is sorted into groups by shop name, using the list in `ledger/categories.go`. Names it
 does not know go to Other. Tap a transaction to move its shop to another group. The choice
 holds for every month and for later statements.
 
@@ -117,18 +114,22 @@ Copy `./key` too if you want to keep the saved passwords, but store it somewhere
 
 ## How it is built
 
-- Go serves a small JSON API and the interface from one binary. The data is in SQLite.
+- [Laravel for Go](https://laravel.com/go/docs) works out what each screen shows and answers every
+  change. The data is in SQLite.
+- `statement` reads PDFs, `imports` saves them, `ledger` works out the months and `vault` seals
+  the passwords. `handlers` has one package for each part of the app.
 - Every number is worked out from the transactions and kept in memory until something
   changes. Nothing calculated is stored in the database.
 - The server sends amounts as finished text. The browser does no arithmetic on money.
-- The interface is in `ui`: [Framework7](https://framework7.io) components (MIT) on Preact,
-  bundled by esbuild. Use a Framework7 component before writing one. The build includes only
-  the components that `ui/src/main.jsx` and `ui/build.mjs` list, and stops above 160 KB
-  compressed. Colours and the few own styles are in `ui/src/styles.less`.
-- `ui/build.mjs` changes a few parts of Framework7 so that it works with the strict content
-  security policy. It stops if an update of Framework7 no longer matches those changes.
-- Details open beside the page on a desktop and over it on a phone. A dark modal is
-  only for something to finish or confirm.
+- The interface is in `resources/js`: [Vue](https://vuejs.org) pages that
+  [Inertia](https://inertiajs.com) fills with what the server sends. There is no second API to
+  keep in step with the screens.
+- The parts come from [shadcn-vue](https://www.shadcn-vue.com) (MIT), as in Laravel's Vue starter
+  kit, with [Tailwind CSS](https://tailwindcss.com). They are in `resources/js/components/ui`. Add
+  another with `npx shadcn-vue@latest add <name>` before writing one. The colours are in
+  `resources/css/app.css`.
+- `public/sw.js` keeps the pages on the device and takes shared PDFs on Android.
+- A drawer on a phone, or a window on a desktop, is only for something to finish or confirm.
 
 ## Publish the image
 
@@ -136,16 +137,29 @@ On GitHub, open Actions, choose Publish image, then Run workflow. It runs the te
 the image and uploads it to `ghcr.io/firdausnasir/dooit` as `latest` and as the short commit
 id. You can type one more tag, such as a version. Nothing is published on a push.
 
-The image holds the program only. The database, the key and the statements stay on your
+The image holds the program and its interface only. The database, the key and the statements stay on your
 machine. GitHub makes a new package private: change that in the settings of the package.
+
+## Run it without Docker
+
+You need Go 1.27, Node.js, `poppler-utils` and `qpdf`.
+
+```sh
+npm ci && npm run build
+go run . start
+```
+
+`start` brings the database up to date and then serves the app. `go run . list` shows every
+command. While you work on the interface, `npm run watch` builds it again after every change.
 
 ## Test
 
 ```sh
 docker build --target test .
+npm run types:check && npm run check
 ```
 
 To see how fast the numbers are worked out with five years of statements, run
-`go test -run xxx -bench .`.
+`go test -run xxx -bench . ./tests/feature`.
 
-The statements in `testdata` are invented.
+The statements in `tests/samples/testdata` are invented.
