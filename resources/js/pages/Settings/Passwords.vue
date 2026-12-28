@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Lock, Trash2 } from '@lucide/vue';
 import { ref } from 'vue';
+import Band from '@/components/Band.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import PasswordField from '@/components/PasswordField.vue';
 import Row from '@/components/Row.vue';
@@ -54,10 +55,17 @@ const remove = (p: Password) =>
     <PageHeader title="PDF passwords" back="/settings" />
     <div class="mx-auto max-w-2xl space-y-6">
         <template v-if="keyMissing">
-            <p class="px-4">The saved passwords cannot be read, because their key file is missing. Put it back and restart Dooit, or clear them.</p>
+            <Band label="Locked statements" mood="more">
+                I lost the <span class="text-mood">key</span>.
+                <template #below>The saved passwords cannot be read, because their key file is missing. Put it back and restart Dooit, or clear them.</template>
+            </Band>
             <Button size="lg" class="w-full" @click="clear">Clear passwords</Button>
         </template>
         <template v-else>
+            <Band label="Locked statements">
+                Tell me once. I <span class="text-mood">open</span> them myself.
+                <template #below>Each password is sealed with a key that is kept outside the database.</template>
+            </Band>
             <Rows v-if="passwords.length">
                 <Row v-for="p in passwords" :key="p.id" :icon="Lock" :title="p.bank" :small="p.text">
                     <template #end>
@@ -68,11 +76,11 @@ const remove = (p: Password) =>
                 </Row>
             </Rows>
             <section>
-                <h2 class="mb-2 px-4 text-sm font-semibold text-muted-foreground">Add a password</h2>
-                <form class="space-y-5 rounded-2xl bg-card p-4 shadow-xs" novalidate @submit.prevent="add">
+                <h2 class="eyebrow mb-2.5 px-4">Add a password</h2>
+                <form class="panel space-y-5 p-4 sm:p-5" novalidate @submit.prevent="add">
                     <Field>
                         <FieldLabel for="bank">Bank</FieldLabel>
-                        <NativeSelect id="bank" v-model="bank" class="h-12 w-full rounded-xl">
+                        <NativeSelect id="bank" v-model="bank" class="h-13 w-full rounded-2xl">
                             <NativeSelectOption v-for="b in banks" :key="b.id" :value="b.id">{{ b.name }}</NativeSelectOption>
                             <NativeSelectOption value="">Any bank</NativeSelectOption>
                         </NativeSelect>

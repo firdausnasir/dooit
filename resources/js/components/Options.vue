@@ -7,20 +7,20 @@ defineEmits<{ pick: [value: string] }>();
 </script>
 
 <template>
-    <ul class="overflow-hidden rounded-2xl border [&>li+li]:border-t">
+    <ul class="space-y-2">
         <li v-for="o in options" :key="o.value">
             <button
                 type="button"
                 :disabled="disabled"
                 :aria-pressed="o.value === value"
-                class="flex min-h-13 w-full items-center gap-3 px-4 py-3 text-left outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
+                class="press flex min-h-14 w-full items-center gap-3 rounded-2xl bg-muted px-4 py-3 text-left outline-none hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-neon aria-pressed:text-neon-foreground aria-pressed:ring-1 aria-pressed:ring-neon-edge aria-pressed:ring-inset"
                 @click="$emit('pick', o.value)"
             >
                 <span class="flex-1">
-                    <span class="block text-base">{{ o.title }}</span>
-                    <span v-if="o.small" class="block text-[13px] text-muted-foreground">{{ o.small }}</span>
+                    <span class="block text-base font-medium">{{ o.title }}</span>
+                    <span v-if="o.small" class="block text-[13px] opacity-65">{{ o.small }}</span>
                 </span>
-                <Check v-if="o.value === value" class="size-5 text-primary" aria-hidden="true" />
+                <Check v-if="o.value === value" class="size-5" stroke-width="2.5" aria-hidden="true" />
             </button>
         </li>
     </ul>

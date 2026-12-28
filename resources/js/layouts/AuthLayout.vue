@@ -1,5 +1,7 @@
 <script setup lang="ts">
-// The door. One side says what Dooit is for, the other asks who is there.
+// The door. One side is the stage, with the eyes on it: they watch whoever comes, and
+// shut while the password is typed. The other side asks who is there.
+import Eyes from '@/components/Eyes.vue';
 import Logo from '@/components/Logo.vue';
 import { Toaster } from '@/components/ui/sonner';
 
@@ -11,17 +13,20 @@ const open = !window.isSecureContext;
 </script>
 
 <template>
-    <div class="min-h-dvh lg:grid lg:grid-cols-[1.1fr_1fr]">
+    <div class="min-h-dvh lg:grid lg:grid-cols-[1.1fr_1fr] lg:p-4">
         <section
-            class="ink-sheet flex flex-col justify-between gap-10 px-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-10 max-lg:torn sm:px-10 lg:sticky lg:top-0 lg:h-dvh lg:px-14 lg:py-12"
+            class="stage flex flex-col justify-between gap-8 rounded-b-[2.25rem] px-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-9 sm:px-10 lg:sticky lg:top-4 lg:h-[calc(100dvh-2rem)] lg:rounded-[2.25rem] lg:px-14 lg:py-12"
+            data-mood="less"
             aria-label="Dooit"
         >
+            <div class="aurora" aria-hidden="true"><i /><i /><i /></div>
             <Logo plain class="text-[30px]" />
             <div class="animate-rise">
-                <p class="font-display text-[clamp(2.75rem,12vw,6.5rem)] leading-[0.92] font-extrabold tracking-[-0.04em]">
-                    Where did the <span class="highlight headline animate-swipe">duit</span> go?
+                <Eyes class="text-[clamp(4.5rem,18vw,9rem)]" />
+                <p class="mt-6 font-display text-[clamp(2.5rem,10vw,5.25rem)] leading-[0.95] font-extrabold tracking-[-0.04em] lg:mt-10">
+                    Where did the <span class="voice pr-1 font-normal text-neon">duit</span> go?
                 </p>
-                <p class="mt-5 max-w-md text-lg leading-relaxed text-ink-muted lg:mt-7 lg:text-xl">Your statements go in. What each month really cost comes out.</p>
+                <p class="mt-4 max-w-md text-lg leading-relaxed text-ink-muted lg:mt-6 lg:text-xl">Your statements go in. What each month really cost comes out.</p>
             </div>
             <ul class="eyebrow hidden flex-wrap gap-x-6 gap-y-2 text-ink-muted lg:flex">
                 <li v-for="p in PROMISES" :key="p" class="flex items-center gap-2"><span class="size-1.5 rounded-full bg-neon" aria-hidden="true" />{{ p }}</li>

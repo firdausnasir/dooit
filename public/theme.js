@@ -9,7 +9,7 @@
         const dark = choice ? choice === 'dark' : device.matches;
         root.classList.toggle('dark', dark);
         root.style.colorScheme = dark ? 'dark' : 'light';
-        document.querySelector('meta[name=theme-color]').content = dark ? '#080A17' : '#F4F1E8';
+        document.querySelector('meta[name=theme-color]').content = dark ? '#05060E' : '#F3F1EA';
     };
     apply();
     device.addEventListener('change', apply);

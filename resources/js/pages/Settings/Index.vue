@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
-import { ArrowRightLeft, CalendarDays, DatabaseBackup, FileSpreadsheet, KeyRound, Lock, LogOut, Monitor, Moon, Server, Smartphone, Sun, Tag } from '@lucide/vue';
+import { ArrowRightLeft, CalendarDays, DatabaseBackup, FileSpreadsheet, KeyRound, Lock, LogOut, Monitor, Moon, Smartphone, Sun, Tag } from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
+import Band from '@/components/Band.vue';
 import Modal from '@/components/Modal.vue';
 import PasswordField from '@/components/PasswordField.vue';
 import PageHeader from '@/components/PageHeader.vue';
@@ -17,6 +18,9 @@ import { logout } from '@/lib/session';
 import { ordinal } from '@/lib/text';
 
 const props = defineProps<{ cycleDay: number; cycleText: string; stored: string; keyMissing: boolean; passwords: number; shops: number; transfers: number }>();
+
+// "43 statements, 745 transactions" becomes two counts with their names.
+const kept = computed(() => props.stored.split(', ').map((part) => part.split(' ')));
 
 const url = '/settings/cycle';
 const pickDay = () =>
@@ -80,11 +84,27 @@ async function change() {
 <template>
     <PageHeader title="Settings" />
     <div class="mx-auto max-w-2xl space-y-6">
+        <Band label="Kept on your own server">
+            It all stays with <span class="text-mood">you</span>.
+            <template #below>
+                <dl class="grid grid-cols-2 gap-3">
+                    <div v-for="[count, ...name] in kept" :key="name.join()" class="frost rounded-2xl px-4 py-3.5">
+                        <dd class="font-display text-3xl font-bold tracking-tight text-ink-foreground tabular-nums [font-stretch:88%] sm:text-4xl">{{ count }}</dd>
+                        <dt class="eyebrow mt-1 text-ink-muted">{{ name.join(' ') }}</dt>
+                    </div>
+                </dl>
+            </template>
+        </Band>
         <Rows>
             <Row :icon="CalendarDays" chevron title="Cycle starts on the" :small="cycleText" :value="ordinal(cycleDay)" @press="pickDay" />
             <Row :icon="Moon" title="Theme" small="On this device">
                 <template #end>
-                    <div role="group" aria-label="Theme" class="flex rounded-full bg-muted p-1">
+                    <div role="group" aria-label="Theme" class="relative flex rounded-full bg-muted p-1">
+                        <span
+                            class="absolute inset-y-1 left-1 w-11 rounded-full bg-primary transition-transform duration-300 ease-(--ease-out)"
+                            :style="{ transform: `translateX(${THEMES.findIndex((t) => t.value === theme) * 100}%)` }"
+                            aria-hidden="true"
+                        />
                         <button
                             v-for="t in THEMES"
                             :key="t.value"
@@ -92,7 +112,7 @@ async function change() {
                             :aria-pressed="theme === t.value"
                             :aria-label="t.title"
                             :title="t.title"
-                            class="grid h-9 w-11 place-items-center rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                            class="relative grid h-9 w-11 place-items-center rounded-full text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:text-primary-foreground"
                             @click="setTheme(t.value)"
                         >
                             <component :is="t.icon" class="size-4.5" aria-hidden="true" />
@@ -113,7 +133,6 @@ async function change() {
             <Row v-if="transfers" to="/settings/transfers" :icon="ArrowRightLeft" title="Transfers" small="Your answers" :value="String(transfers)" />
         </Rows>
         <Rows title="Your data">
-            <Row :icon="Server" title="Kept on your own server" :small="stored" />
             <SwitchRow v-if="canKeep" :icon="Smartphone" title="Offline copy" small="Last numbers, on this device" :on="keeping" :change="keep" />
             <Row href="/api/export.csv" :icon="FileSpreadsheet" title="Spreadsheet" small="Every transaction, as CSV" />
             <Row href="/api/backup" :icon="DatabaseBackup" title="Backup" small="The whole database" />
@@ -122,7 +141,7 @@ async function change() {
             <Row :title="user.name" small="Logged in on this device">
                 <template #end>
                     <span
-                        class="grid size-9 place-items-center rounded-full bg-neon font-display text-base font-extrabold text-neon-foreground ring-1 ring-neon-edge ring-inset"
+                        class="grid size-10 place-items-center rounded-full bg-neon font-display text-lg font-extrabold text-neon-foreground ring-1 ring-neon-edge ring-inset"
                         aria-hidden="true"
                         >{{ user.name.slice(0, 1).toUpperCase() }}</span
                     >

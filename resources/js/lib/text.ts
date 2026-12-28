@@ -3,6 +3,15 @@ export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' :
 export const pathOf = (...parts: (string | number)[]) => `/${parts.map(encodeURIComponent).join('/')}`;
 export const monthPath = (month: string, ...parts: (string | number)[]) => pathOf('months', month, ...parts);
 
+/**
+ * The name two pages give to the same thing, so that it moves from its place on one to
+ * its place on the other.
+ */
+export const sharedName = (kind: string, id: string | number) =>
+    `${kind}-${String(id)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')}`;
+
 const ending = (n: number) => (n > 3 && n < 21 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'));
 
 export const ordinal = (n: number) => `${n}${ending(n)}`;

@@ -30,10 +30,10 @@ function pick(value: string) {
         <Options :options="dialog.options" :value="dialog.value" @pick="pick" />
     </Modal>
     <AlertDialog v-else-if="dialog?.kind === 'confirm'" :key="turn" v-model:open="isOpen">
-        <AlertDialogContent class="rounded-2xl">
+        <AlertDialogContent class="rounded-[2rem] border-0 bg-card ring-1 ring-border/70">
             <AlertDialogHeader>
-                <AlertDialogTitle>{{ dialog.title }}</AlertDialogTitle>
-                <AlertDialogDescription>{{ dialog.text }}</AlertDialogDescription>
+                <AlertDialogTitle class="font-display text-2xl font-extrabold tracking-tight">{{ dialog.title }}</AlertDialogTitle>
+                <AlertDialogDescription class="text-base">{{ dialog.text }}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
                 <AlertDialogCancel :class="buttonVariants({ variant: 'secondary', size: 'lg' })">Keep</AlertDialogCancel>

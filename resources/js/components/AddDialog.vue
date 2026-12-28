@@ -2,13 +2,14 @@
 // One dialog for the whole flow, so going from files to questions never closes it.
 import { usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
+import Eyes from '@/components/Eyes.vue';
 import FileResults from '@/components/FileResults.vue';
 import Modal from '@/components/Modal.vue';
 import Options from '@/components/Options.vue';
 import Row from '@/components/Row.vue';
 import Rows from '@/components/Rows.vue';
+import Scan from '@/components/Scan.vue';
 import { Button } from '@/components/ui/button';
-import { Progress } from '@/components/ui/progress';
 import { say, send } from '@/lib/act';
 import { files, isAdded, needsAnswer, reading, summary, tidy } from '@/lib/files';
 import { ANSWERS, plural } from '@/lib/text';
@@ -100,8 +101,8 @@ watch(open, (now) => {
         <template v-if="list">
             <p v-if="!question || !ask" class="px-1">Everything is answered.</p>
             <div v-else :key="at" class="space-y-4">
-                <h3 class="px-1 text-xl font-bold tracking-tight">{{ ask.title }}</h3>
-                <Rows class="[&>ul]:bg-muted [&>ul]:shadow-none">
+                <h3 class="flex items-center gap-3 px-1 font-display text-xl leading-tight font-bold tracking-tight"><Eyes class="shrink-0 text-2xl" />{{ ask.title }}</h3>
+                <Rows class="[&>ul]:bg-muted [&>ul]:shadow-none [&>ul]:ring-0">
                     <Row
                         :title="question.kind === 'card' ? 'Card payment' : question.label"
                         :small="[question.line, question.text].filter(Boolean).join('. ')"
@@ -112,7 +113,7 @@ watch(open, (now) => {
             </div>
         </template>
         <template v-else>
-            <Progress v-if="reading" aria-label="Files read" :model-value="Math.max(2, (done / files.length) * 100)" />
+            <Scan v-if="reading" :done="done" :of="files.length" :name="files.find((f) => f.status === 'reading')?.name" />
             <FileResults @leave="open = false" />
         </template>
         <template v-if="!reading" #footer>

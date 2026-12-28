@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// One month next to the month before it. The difference is the headline, in highlighter
-// when the month cost less.
+// One month next to the month before it. The difference is the headline, and the light
+// of the stage says which way it went.
+import { ArrowDownRight, ArrowUpRight, Equal } from '@lucide/vue';
 import { computed } from 'vue';
 import PageHeader from '@/components/PageHeader.vue';
 import Row from '@/components/Row.vue';
@@ -10,34 +11,46 @@ import type { Compare, Month } from '@/types';
 
 const props = defineProps<{ month: Month & { compare: Compare } }>();
 
-const same = computed(() => props.month.compare.diff === 'Same');
-const less = computed(() => props.month.compare.diff.endsWith('less'));
+const way = (diff: string) => (diff.endsWith('less') ? 'less' : diff.endsWith('more') ? 'more' : 'calm');
+const mood = computed(() => way(props.month.compare.diff));
+const ICONS = { less: ArrowDownRight, more: ArrowUpRight, calm: Equal };
 </script>
 
 <template>
     <PageHeader title="Compared" :small="month.name" :back="monthPath(month.ref)" />
     <div class="mx-auto max-w-2xl space-y-6">
-        <article class="ink-sheet torn animate-rise rounded-t-[1.75rem] pb-2" :aria-label="`${month.name} next to ${month.compare.with}`">
-            <div class="px-5 pt-5 pb-7 sm:px-8 sm:pt-7 sm:pb-8">
+        <article class="stage animate-rise rounded-[2rem]" :data-mood="mood" :aria-label="`${month.name} next to ${month.compare.with}`" :style="{ viewTransitionName: 'stage' }">
+            <div class="aurora" aria-hidden="true"><i /><i /><i /></div>
+            <div class="p-5 sm:p-8">
                 <p class="eyebrow text-ink-muted">{{ month.short }} next to {{ month.compare.with }}{{ month.compare.whole ? '' : ', same days' }}</p>
-                <h2 class="mt-6 font-display text-4xl font-semibold tracking-tight sm:text-5xl">
-                    <span v-if="same || less" class="highlight headline animate-swipe">{{ same ? 'The same' : month.compare.diff }}</span>
-                    <span v-else class="text-more">{{ month.compare.diff }}</span>
+                <h2 class="mt-8 flex items-center gap-3 font-display text-[clamp(2.25rem,11vw,4rem)] leading-none font-extrabold tracking-[-0.03em] text-mood [font-stretch:88%]">
+                    <span class="grid size-[1.05em] shrink-0 place-items-center rounded-full bg-mood text-ink"
+                        ><component :is="ICONS[mood]" class="size-[0.6em]" stroke-width="2.5" aria-hidden="true"
+                    /></span>
+                    <span class="min-w-0 text-balance">{{ mood === 'calm' ? 'The same' : month.compare.diff }}</span>
                 </h2>
-                <dl class="mt-7 grid grid-cols-2 gap-3">
-                    <div class="rounded-2xl bg-ink-raised px-4 py-3">
+                <dl class="mt-8 grid grid-cols-2 gap-3">
+                    <div class="frost rounded-2xl px-4 py-3.5">
                         <dt class="eyebrow text-ink-muted">{{ month.name }}</dt>
-                        <dd class="amount mt-1 text-lg">{{ month.compare.now }}</dd>
+                        <dd class="mt-1.5 font-display text-2xl font-bold tracking-tight tabular-nums [font-stretch:88%] sm:text-3xl">{{ month.compare.now }}</dd>
                     </div>
-                    <div class="rounded-2xl bg-ink-raised px-4 py-3">
+                    <div class="frost rounded-2xl px-4 py-3.5">
                         <dt class="eyebrow text-ink-muted">{{ month.compare.with }}</dt>
-                        <dd class="amount mt-1 text-lg text-ink-muted">{{ month.compare.was }}</dd>
+                        <dd class="mt-1.5 font-display text-2xl font-bold tracking-tight text-ink-muted tabular-nums [font-stretch:88%] sm:text-3xl">{{ month.compare.was }}</dd>
                     </div>
                 </dl>
             </div>
         </article>
         <Rows title="By card">
-            <Row v-for="c in month.compare.cards" :key="c.id" :title="c.name" :small="`${c.line}. ${c.text}`" :value="c.diff || 'Left out'" />
+            <Row
+                v-for="c in month.compare.cards"
+                :key="c.id"
+                :icon="c.diff ? ICONS[way(c.diff)] : Equal"
+                :skin="c.id % 6"
+                :title="c.name"
+                :small="`${c.line}. ${c.text}`"
+                :value="c.diff || 'Left out'"
+            />
         </Rows>
     </div>
 </template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Empty from '@/components/Empty.vue';
+import Band from '@/components/Band.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import Row from '@/components/Row.vue';
 import Rows from '@/components/Rows.vue';
@@ -23,16 +23,24 @@ const pick = (q: Question) =>
 
 <template>
     <PageHeader title="Transfers" back="/settings" />
-    <Empty v-if="!answers.length" text="Nothing here." />
-    <Rows v-else class="mx-auto max-w-2xl">
-        <Row
-            v-for="q in answers"
-            :key="q.id"
-            chevron
-            :title="q.label"
-            :small="`${q.amount}, ${q.text}`"
-            :value="optionsOf(q).find((o) => o.value === q.answer)?.title ?? q.answer"
-            @press="pick(q)"
-        />
-    </Rows>
+    <div class="mx-auto max-w-2xl space-y-6">
+        <Band label="Your answers">
+            Transfers <span class="text-mood">you</span> explained.
+            <template #below>
+                <template v-if="answers.length">Press one to change what it was.</template>
+                <template v-else>None yet. When a statement has a transfer Dooit cannot place, it asks you once, and the answer is kept here.</template>
+            </template>
+        </Band>
+        <Rows v-if="answers.length">
+            <Row
+                v-for="q in answers"
+                :key="q.id"
+                chevron
+                :title="q.label"
+                :small="`${q.amount}, ${q.text}`"
+                :value="optionsOf(q).find((o) => o.value === q.answer)?.title ?? q.answer"
+                @press="pick(q)"
+            />
+        </Rows>
+    </div>
 </template>

@@ -1,17 +1,15 @@
 <script setup lang="ts">
-import { router, usePage } from '@inertiajs/vue3';
+import { Head, router, usePage } from '@inertiajs/vue3';
 import { ArrowRight, CloudOff } from '@lucide/vue';
 import { computed } from 'vue';
-import Logo from '@/components/Logo.vue';
-import MonthDetails from '@/components/MonthDetails.vue';
-import MonthHero from '@/components/MonthHero.vue';
-import MonthsChart from '@/components/MonthsChart.vue';
-import MonthsLedger from '@/components/MonthsLedger.vue';
-import PageHeader from '@/components/PageHeader.vue';
+import Eyes from '@/components/Eyes.vue';
+import MonthsHistory from '@/components/MonthsHistory.vue';
+import MonthStage from '@/components/MonthStage.vue';
+import Mosaic from '@/components/Mosaic.vue';
+import Wallet from '@/components/Wallet.vue';
 import Welcome from '@/components/Welcome.vue';
 import { show } from '@/lib/dialogs';
 import { waiting } from '@/lib/files';
-import { Ask } from '@/lib/icons';
 import { plural } from '@/lib/text';
 import type { Month, MonthRow } from '@/types';
 
@@ -33,20 +31,20 @@ const year = computed(() => props.years[0]);
 </script>
 
 <template>
-    <PageHeader title="Home" wide quiet>
-        <template #title><Logo class="lg:hidden" /><span class="max-lg:sr-only">Home</span></template>
-    </PageHeader>
+    <Head title="Home" />
+    <h1 tabindex="-1" class="sr-only outline-none">Home</h1>
 
-    <Welcome v-if="!months.length" :name="name" class="lg:pt-10" />
-    <div v-else class="space-y-4 lg:space-y-5 lg:pt-10">
-        <p class="animate-rise px-1 font-display text-[28px] leading-tight font-bold tracking-tight lg:text-4xl">
+    <Welcome v-if="!months.length" :name="name" />
+    <div v-else class="space-y-4 lg:space-y-6">
+        <p class="voice hidden animate-rise px-2 text-5xl leading-none lg:block">
             <template v-if="name">Hi {{ name }}. </template><span class="text-muted-foreground">Here is where the duit went.</span>
         </p>
+        <MonthStage v-if="open" :month="open" :months="months" :name="name" home class="animate-rise" />
 
         <button
             v-if="saved"
             type="button"
-            class="press flex w-full items-center gap-3 rounded-2xl bg-card px-4 py-3 text-left ring-1 ring-border/70 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            class="panel press flex w-full items-center gap-3 px-4 py-3 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             @click="router.reload()"
         >
             <CloudOff class="size-5 text-muted-foreground" aria-hidden="true" />
@@ -56,33 +54,41 @@ const year = computed(() => props.years[0]);
         <button
             v-if="questions"
             type="button"
-            class="press flex w-full animate-rise items-center gap-3 rounded-2xl bg-neon px-4 py-3 text-left text-neon-foreground ring-1 ring-neon-edge outline-none ring-inset focus-visible:ring-3 focus-visible:ring-ring/50"
+            class="press flex w-full animate-rise items-center gap-4 rounded-[1.75rem] bg-neon py-3.5 pr-5 pl-4 text-left text-neon-foreground ring-1 ring-neon-edge outline-none ring-inset focus-visible:ring-3 focus-visible:ring-ring/50"
             @click="show({ kind: 'add' })"
         >
-            <component :is="Ask" class="size-6" aria-hidden="true" />
+            <span class="grid h-12 shrink-0 place-items-center rounded-full bg-neon-foreground px-3 text-[1.15rem]"><Eyes /></span>
             <span class="flex-1">
-                <span class="block font-display text-lg leading-tight font-bold">{{ plural(questions, 'question') }} for you</span>
+                <span class="block font-display text-lg leading-tight font-bold">Dooit has {{ plural(questions, 'question') }} for you</span>
                 <span class="block text-[13px] opacity-75">Your answers change the totals</span>
             </span>
             <ArrowRight class="size-5" aria-hidden="true" />
         </button>
 
-        <div class="grid items-start gap-4 lg:grid-cols-12 lg:gap-5">
-            <div class="space-y-4 lg:col-span-7 lg:space-y-5">
-                <MonthHero v-if="open" :month="open" class="animate-rise" />
-                <div v-if="open" class="grid items-start gap-4 sm:grid-cols-2 lg:gap-5 *:animate-rise *:first:sm:col-span-2">
-                    <MonthDetails :month="open" />
-                    <section v-if="year" class="rounded-3xl bg-neon p-5 text-neon-foreground ring-1 ring-neon-edge ring-inset">
+        <div v-if="open" class="grid gap-4 lg:grid-cols-12 lg:gap-6 *:animate-rise">
+            <Mosaic :month="open" class="lg:col-span-8" />
+            <div class="space-y-4 lg:col-span-4 lg:space-y-6">
+                <Wallet :month="open" />
+                <div class="grid grid-cols-2 gap-4 lg:gap-6">
+                    <section v-if="year" class="rounded-[1.75rem] bg-neon p-4 text-neon-foreground ring-1 ring-neon-edge ring-inset sm:p-5" :class="{ 'col-span-2': !last12 }">
                         <h2 class="eyebrow text-neon-foreground/70">{{ year.year }} so far</h2>
-                        <p class="mt-2 font-display text-4xl font-extrabold tracking-tight tabular-nums">{{ year.total }}</p>
-                        <p v-if="last12?.average" class="mt-2 text-sm text-neon-foreground/75">{{ last12.average }} a month, on average</p>
+                        <p class="mt-3 font-display text-[clamp(1.35rem,6.4vw,1.75rem)] leading-none font-extrabold tracking-tight tabular-nums [font-stretch:85%] lg:text-2xl">
+                            {{ year.total }}
+                        </p>
+                        <p class="mt-2 text-[13px] text-neon-foreground/75">Every month of it, added up</p>
+                    </section>
+                    <section v-if="last12" class="panel p-4 sm:p-5">
+                        <h2 class="eyebrow">A usual month</h2>
+                        <p class="mt-3 font-display text-[clamp(1.35rem,6.4vw,1.75rem)] leading-none font-extrabold tracking-tight tabular-nums [font-stretch:85%] lg:text-2xl">
+                            {{ last12.average || '–' }}
+                        </p>
+                        <p class="mt-2 text-[13px] text-muted-foreground">
+                            {{ last12.average ? `Average of ${plural(last12.full, 'complete month')}` : 'After the first complete month' }}
+                        </p>
                     </section>
                 </div>
             </div>
-            <div class="space-y-4 lg:col-span-5 lg:space-y-5 *:animate-rise">
-                <MonthsChart v-if="last12 && months.length > 1" :months="months" :total="last12.total" :average="last12.average" :current="open?.ref" />
-                <MonthsLedger :months="months" :years="years" :current="open?.ref" />
-            </div>
         </div>
+        <MonthsHistory :months="months" :years="years" :current="open?.ref" class="animate-rise" />
     </div>
 </template>

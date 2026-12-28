@@ -170,10 +170,13 @@ copying: without it you only log in again.
   kit, with [Tailwind CSS](https://tailwindcss.com). They are in `resources/js/components/ui`. Add
   another with `npx shadcn-vue@latest add <name>` before writing one. The colours are in
   `resources/css/app.css`.
-- The look is a statement that someone marked with a highlighter: paper, ink and one
-  highlighter colour. The month's number comes first on every screen that has one. The fonts are
-  [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) and
-  [Geist Mono](https://github.com/vercel/geist-font) (both OFL-1.1), built into the app so
+- The look is a stage: a month stands in a dark room with its number as large as the screen
+  allows, and the light in the room is lime when the month cost less than the one before it and
+  coral when it cost more. Under it, the month is a mosaic of its groups and a wallet of its
+  cards. The two eyes of the logo watch, and shut while a password is typed. The fonts are
+  [Bricolage Grotesque](https://github.com/ateliertriay/bricolage),
+  [Instrument Serif](https://github.com/Instrument/instrument-serif) and
+  [Geist Mono](https://github.com/vercel/geist-font) (all OFL-1.1), built into the app so
   that no page asks another host for anything.
 - The login is Laravel's own: one row in `users`, a session, and a "remember" cookie. The
   `owner` package makes sure there is only ever one account.
