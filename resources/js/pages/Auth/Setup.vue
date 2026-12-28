@@ -14,7 +14,7 @@ const submit = () => form.post('/setup', { onFinish: () => form.reset('password'
     <Head title="Set up" />
     <form novalidate @submit.prevent="submit">
         <p class="eyebrow">First run</p>
-        <h1 tabindex="-1" class="mt-2 font-display text-4xl font-extrabold tracking-tight outline-none sm:text-5xl">Make it yours.</h1>
+        <h1 tabindex="-1" class="mt-2 font-display text-5xl font-extrabold tracking-tight outline-none sm:text-6xl">Make it <span class="voice font-normal">yours.</span></h1>
         <p class="mt-3 text-[17px] leading-relaxed text-muted-foreground">This makes the one account that can open the app.</p>
 
         <div class="mt-8 space-y-4">
@@ -25,7 +25,7 @@ const submit = () => form.post('/setup', { onFinish: () => form.reset('password'
                     v-model="form.name"
                     name="name"
                     autocomplete="name"
-                    class="h-12 rounded-xl"
+                    class="h-13 rounded-2xl bg-card dark:bg-card"
                     :aria-invalid="!!form.errors.name"
                     :aria-describedby="form.errors.name ? 'name-error' : undefined"
                 />
@@ -37,7 +37,7 @@ const submit = () => form.post('/setup', { onFinish: () => form.reset('password'
 
         <button
             type="submit"
-            class="press mt-6 inline-flex h-13 w-full items-center justify-center gap-2 rounded-full bg-neon px-6 text-base font-semibold text-neon-foreground ring-1 ring-neon-edge outline-none ring-inset focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
+            class="press mt-6 inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-neon px-6 text-base font-semibold text-neon-foreground ring-1 ring-neon-edge outline-none ring-inset focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
             :disabled="form.processing"
         >
             Start<ArrowRight class="size-5" aria-hidden="true" />

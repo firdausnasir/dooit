@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import Empty from '@/components/Empty.vue';
-import PageHeader from '@/components/PageHeader.vue';
 import { Button } from '@/components/ui/button';
 
 const props = defineProps<{ error: { status: number; message?: string } }>();
@@ -17,8 +16,10 @@ const text = computed(() => {
 </script>
 
 <template>
-    <PageHeader :title="text.title" back="/" />
-    <Empty :text="text.more">
-        <Button as-child size="lg"><Link href="/">Go to Home</Link></Button>
-    </Empty>
+    <Head :title="text.title" />
+    <div class="grid min-h-[70dvh] place-items-center">
+        <Empty :title="text.title" :text="text.more" heading>
+            <Button as-child size="lg" class="mt-2"><Link href="/" view-transition>Go to Home</Link></Button>
+        </Empty>
+    </div>
 </template>

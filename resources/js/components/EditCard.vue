@@ -39,11 +39,11 @@ async function save() {
         <form id="edit-card" class="space-y-5 px-1 pt-1" novalidate @submit.prevent="save">
             <Field>
                 <FieldLabel for="card-name">{{ kind === 'card' ? 'Card name' : 'Account name' }}</FieldLabel>
-                <Input id="card-name" v-model="name" class="h-12 rounded-xl" :placeholder="card.bank" maxlength="40" autocomplete="off" spellcheck="false" />
+                <Input id="card-name" v-model="name" class="h-13 rounded-2xl" :placeholder="card.bank" maxlength="40" autocomplete="off" spellcheck="false" />
             </Field>
             <Field>
                 <FieldLabel for="bank-name">Bank name</FieldLabel>
-                <Input id="bank-name" v-model="bank" class="h-12 rounded-xl" :placeholder="card.printed" maxlength="40" autocomplete="off" spellcheck="false" />
+                <Input id="bank-name" v-model="bank" class="h-13 rounded-2xl" :placeholder="card.printed" maxlength="40" autocomplete="off" spellcheck="false" />
                 <FieldDescription v-if="card.sameBank > 1">Changes all {{ card.sameBank }} cards from this bank</FieldDescription>
             </Field>
             <FieldError v-if="error">{{ error }}</FieldError>

@@ -26,7 +26,7 @@ const small = (t: Transaction) => [props.hasCategory && t.text !== 'Refund' ? ''
     <div class="space-y-4">
         <Rows v-for="d in days" :key="d.day" :title="d.day">
             <template v-for="t in d.rows" :key="t.id">
-                <Row v-if="t.group" :icon="iconOf(t.group)" :title="t.title" :small="small(t)" :value="t.amount" @press="changeCategory(t, categories)" />
+                <Row v-if="t.group" :icon="iconOf(t.group)" :group="t.group" :title="t.title" :small="small(t)" :value="t.amount" @press="changeCategory(t, categories)" />
                 <Row v-else :icon="ArrowRightLeft" :title="t.title" :small="small(t)" :value="t.amount" />
             </template>
         </Rows>

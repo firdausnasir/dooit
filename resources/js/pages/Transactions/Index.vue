@@ -5,10 +5,12 @@ import Amount from '@/components/Amount.vue';
 import Empty from '@/components/Empty.vue';
 import Lines from '@/components/Lines.vue';
 import PageHeader from '@/components/PageHeader.vue';
+import PayCard from '@/components/PayCard.vue';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { show } from '@/lib/dialogs';
-import { monthPath } from '@/lib/text';
+import { iconOf } from '@/lib/icons';
+import { monthPath, sharedName } from '@/lib/text';
 import type { Card, Transactions } from '@/types';
 
 const props = defineProps<{
@@ -40,10 +42,24 @@ watch(
 
 <template>
     <PageHeader :title="title" :small="small" :back="monthPath(month.ref)">
-        <template v-if="card" #action><Button variant="secondary" class="rounded-full" @click="show({ kind: 'card', card })">Edit</Button></template>
+        <template v-if="card" #action><Button variant="secondary" size="lg" class="h-11 px-5" @click="show({ kind: 'card', card })">Edit</Button></template>
     </PageHeader>
     <div class="mx-auto max-w-2xl space-y-6">
-        <Amount class="px-4 py-3" :value="list.total" />
+        <!-- What was pressed to get here has grown into the top of the page. -->
+        <div v-if="card" class="mx-auto max-w-md" :style="{ viewTransitionName: sharedName('card', card.id) }">
+            <PayCard :id="card.id" :name="card.name" :line="card.line" :amount="list.total" :account="card.kind === 'account'" />
+        </div>
+        <section v-else-if="category" class="cat rounded-[2rem] p-5 sm:p-7" :data-cat="category" :style="{ viewTransitionName: sharedName('group', category) }">
+            <span class="grid size-11 place-items-center rounded-2xl bg-black/10"><component :is="iconOf(category)" class="size-5.5" aria-hidden="true" /></span>
+            <p class="mt-7 font-mono text-[11px] font-medium tracking-[0.1em] uppercase opacity-70">{{ category }} in {{ month.name }}</p>
+            <Amount class="mt-2 text-6xl!" :value="list.total" />
+        </section>
+        <section v-else class="stage rounded-[2rem] p-5 sm:p-7" :style="{ viewTransitionName: 'stage' }">
+            <div class="aurora" aria-hidden="true"><i /><i /><i /></div>
+            <p class="eyebrow text-ink-muted">Everything in {{ month.name }}</p>
+            <Amount class="mt-7 text-6xl!" :value="list.total" />
+        </section>
+
         <InfiniteScroll v-if="list.rows.length" data="list" only-next preserve-url :buffer="600">
             <Lines :rows="list.rows" :categories="categories" :has-card="!!card" :has-category="!!category" />
             <template #next="{ loading, fetch, hasMore }">
@@ -52,7 +68,7 @@ watch(
         </InfiniteScroll>
         <Empty v-else text="Nothing here." />
         <section v-if="list.out" class="space-y-3">
-            <h2 class="px-4 text-base font-bold">Not counted</h2>
+            <h2 class="px-4 font-display text-xl font-bold tracking-tight">Not counted</h2>
             <Lines v-if="left" :rows="left.rows" :categories="categories" :has-card="!!card" :has-category="!!category" />
             <Button v-if="!left || left.next" variant="secondary" size="lg" class="w-full" :disabled="busy" @click="loadLeft(left?.next)">
                 <Spinner v-if="busy" />{{ left ? 'Show more' : `Show ${list.out}` }}

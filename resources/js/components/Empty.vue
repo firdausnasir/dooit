@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
+// Nothing to show. The eyes look anyway.
+import Eyes from '@/components/Eyes.vue';
 
-defineProps<{ title?: string; text: string }>();
+defineProps<{ title?: string; text: string; heading?: boolean }>();
 </script>
 
 <template>
-    <Empty class="py-16">
-        <EmptyHeader>
-            <EmptyTitle v-if="title" class="text-xl font-bold">{{ title }}</EmptyTitle>
-            <EmptyDescription class="text-base">{{ text }}</EmptyDescription>
-        </EmptyHeader>
+    <div class="mx-auto flex max-w-sm animate-rise flex-col items-center gap-4 py-16 text-center">
+        <Eyes class="text-6xl" />
+        <component :is="heading ? 'h1' : 'p'" v-if="title" tabindex="-1" class="font-display text-3xl font-extrabold tracking-tight outline-none">{{ title }}</component>
+        <p class="text-base text-balance text-muted-foreground">{{ text }}</p>
         <slot />
-    </Empty>
+    </div>
 </template>

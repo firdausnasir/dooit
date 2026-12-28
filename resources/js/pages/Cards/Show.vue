@@ -2,12 +2,14 @@
 import { Trash2 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import PageHeader from '@/components/PageHeader.vue';
+import PayCard from '@/components/PayCard.vue';
 import Row from '@/components/Row.vue';
 import Rows from '@/components/Rows.vue';
 import SwitchRow from '@/components/SwitchRow.vue';
 import { Button } from '@/components/ui/button';
 import { act } from '@/lib/act';
 import { confirm, show } from '@/lib/dialogs';
+import { sharedName } from '@/lib/text';
 import type { Card, Statement } from '@/types';
 
 const props = defineProps<{ card: Card }>();
@@ -28,9 +30,19 @@ const remove = (s: Statement) =>
 
 <template>
     <PageHeader :title="card.name" :small="card.line" back="/cards">
-        <template #action><Button variant="secondary" class="rounded-full" @click="show({ kind: 'card', card })">Edit</Button></template>
+        <template #action><Button variant="secondary" size="lg" class="h-11 px-5" @click="show({ kind: 'card', card })">Edit</Button></template>
     </PageHeader>
     <div class="mx-auto max-w-2xl space-y-6">
+        <div class="mx-auto max-w-md" :style="{ viewTransitionName: sharedName('card', card.id) }">
+            <PayCard
+                :id="card.id"
+                :name="card.name"
+                :line="card.line"
+                :account="card.kind === 'account'"
+                :resting="!card.inUse"
+                :tag="card.missing ? 'Missing' : card.differs ? 'Check' : null"
+            />
+        </div>
         <Rows><SwitchRow :title="`I still use this ${card.kind}`" :small="card.text" :on="card.inUse" :change="use" /></Rows>
         <Rows title="Statements">
             <Row v-for="s in statements" :key="s.id" :title="s.span" :small="s.differs ? 'Total differs from its PDF. Check it by hand' : s.text" :tag="s.differs ? 'Check' : null">

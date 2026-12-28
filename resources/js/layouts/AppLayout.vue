@@ -1,11 +1,12 @@
 <script setup lang="ts">
-// The parts that never move. Phone: a tab bar with Add in it. Desktop: the menu on the left.
+// The parts that never move. Phone: a pill of glass at the bottom, with Add next to it.
+// Desktop: a bar of glass at the top.
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { CreditCard, House, LogOut, Plus, Settings } from '@lucide/vue';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import Dialogs from '@/components/Dialogs.vue';
+import Eyes from '@/components/Eyes.vue';
 import Logo from '@/components/Logo.vue';
-import { Button } from '@/components/ui/button';
 import { Toaster } from '@/components/ui/sonner';
 import { AWAY, isAway, say } from '@/lib/act';
 import { close } from '@/lib/dialogs';
@@ -97,74 +98,93 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <div class="min-h-dvh lg:grid lg:grid-cols-[16rem_1fr]">
-        <aside class="dark dark-menu sticky top-0 hidden h-dvh flex-col gap-7 bg-menu px-4 py-6 text-foreground lg:flex">
-            <Logo class="px-2" />
-            <Button variant="neon" size="lg" class="press justify-start" @click="take()"><Plus aria-hidden="true" />Add statements</Button>
-            <nav aria-label="Dooit" class="flex-1">
-                <ul class="space-y-1">
-                    <li v-for="p in PLACES" :key="p.to">
-                        <Link
-                            :href="p.to"
-                            prefetch
-                            :aria-current="here === p.to ? 'page' : undefined"
-                            class="group flex h-11 items-center gap-3 rounded-xl px-3 font-medium text-muted-foreground outline-none hover:bg-secondary/60 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current]:bg-secondary aria-[current]:text-foreground"
-                        >
-                            <component :is="p.icon" class="size-5" aria-hidden="true" />{{ p.name }}
-                            <span class="ml-auto hidden size-2 rounded-full bg-neon group-aria-[current]:block" aria-hidden="true" />
-                        </Link>
-                    </li>
-                </ul>
-            </nav>
-            <div v-if="user" class="flex items-center gap-3 rounded-2xl bg-secondary/60 p-2 pl-3">
-                <span class="grid size-9 shrink-0 place-items-center rounded-full bg-neon font-display text-base font-extrabold text-neon-foreground" aria-hidden="true">{{
-                    user.name.slice(0, 1).toUpperCase()
-                }}</span>
-                <span class="min-w-0 flex-1 truncate font-medium">{{ user.name }}</span>
-                <Button variant="ghost" size="icon-lg" class="rounded-full text-muted-foreground" aria-label="Log out" title="Log out" @click="logout()"
-                    ><LogOut aria-hidden="true"
-                /></Button>
+    <div class="min-h-dvh">
+        <!-- Desktop: a bar of glass that floats over the page. -->
+        <header class="pointer-events-none fixed inset-x-0 top-4 z-30 hidden px-8 lg:block" :style="{ viewTransitionName: 'menu' }">
+            <div class="glass pointer-events-auto mx-auto flex h-16 max-w-7xl items-center gap-2 rounded-full pr-2 pl-6">
+                <Logo />
+                <nav aria-label="Dooit" class="ml-6 flex-1">
+                    <ul class="flex gap-1">
+                        <li v-for="p in PLACES" :key="p.to">
+                            <Link
+                                :href="p.to"
+                                prefetch
+                                view-transition
+                                :aria-current="here === p.to ? 'page' : undefined"
+                                class="flex h-10 items-center gap-2 rounded-full px-4 text-[15px] font-medium text-ink-muted outline-none hover:text-ink-foreground focus-visible:ring-3 focus-visible:ring-neon/60 aria-[current]:bg-white/10 aria-[current]:text-ink-foreground"
+                            >
+                                <component :is="p.icon" class="size-4.5" aria-hidden="true" />{{ p.name }}
+                            </Link>
+                        </li>
+                    </ul>
+                </nav>
+                <template v-if="user">
+                    <span class="max-w-40 truncate text-sm text-ink-muted">{{ user.name }}</span>
+                    <button
+                        type="button"
+                        class="press grid size-10 place-items-center rounded-full text-ink-muted outline-none hover:bg-white/10 hover:text-ink-foreground focus-visible:ring-3 focus-visible:ring-neon/60"
+                        aria-label="Log out"
+                        title="Log out"
+                        @click="logout()"
+                    >
+                        <LogOut class="size-4.5" aria-hidden="true" />
+                    </button>
+                </template>
+                <button
+                    type="button"
+                    class="press inline-flex h-12 items-center gap-2 rounded-full bg-neon pr-6 pl-5 text-[15px] font-semibold text-neon-foreground outline-none focus-visible:ring-3 focus-visible:ring-neon/60"
+                    @click="take()"
+                >
+                    <Plus class="size-5" stroke-width="2.5" aria-hidden="true" />Add statements
+                </button>
             </div>
-        </aside>
+        </header>
 
-        <main class="mx-auto w-full max-w-7xl px-4 pb-[calc(7.5rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:pb-12">
+        <main class="mx-auto w-full max-w-7xl px-4 pb-[calc(7.5rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:pt-28 lg:pb-16">
             <slot />
         </main>
 
-        <!-- A pill that floats over the page, with Add as the one bright thing in it. -->
-        <nav aria-label="Dooit" class="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
-            <ul
-                class="pointer-events-auto mx-auto flex h-16 max-w-sm items-center gap-1 rounded-full bg-ink/92 p-1.5 text-ink-foreground shadow-xl shadow-ink/25 ring-1 ring-white/10 backdrop-blur-xl backdrop-saturate-150"
-            >
+        <!-- Phone: the places as a pill of glass, and Add as the one bright thing next to it. -->
+        <nav
+            aria-label="Dooit"
+            class="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center gap-2.5 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden"
+            :style="{ viewTransitionName: 'dock' }"
+        >
+            <ul class="glass pointer-events-auto flex h-16 w-full max-w-72 items-center gap-1 rounded-full p-1.5">
                 <li v-for="p in PLACES" :key="p.to" class="flex-1">
                     <Link
                         :href="p.to"
+                        view-transition
                         :aria-current="here === p.to ? 'page' : undefined"
-                        class="press flex h-13 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-semibold text-ink-muted outline-none focus-visible:ring-3 focus-visible:ring-neon/60 aria-[current]:bg-ink-raised aria-[current]:text-ink-foreground"
+                        class="press flex h-13 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-semibold text-ink-muted outline-none focus-visible:ring-3 focus-visible:ring-neon/60 aria-[current]:bg-white/12 aria-[current]:text-ink-foreground"
                     >
                         <component :is="p.icon" class="size-5" aria-hidden="true" />
                         {{ p.name }}
                     </Link>
                 </li>
-                <li>
-                    <button
-                        type="button"
-                        aria-label="Add statements"
-                        class="press grid size-13 place-items-center rounded-full bg-neon text-neon-foreground outline-none focus-visible:ring-3 focus-visible:ring-neon/60"
-                        @click="take()"
-                    >
-                        <Plus class="size-6" stroke-width="2.5" aria-hidden="true" />
-                    </button>
-                </li>
             </ul>
+            <button
+                type="button"
+                aria-label="Add statements"
+                class="press pointer-events-auto grid size-16 shrink-0 place-items-center rounded-full bg-neon text-neon-foreground shadow-[0_14px_30px_-12px_rgb(3_4_12/0.6)] ring-1 ring-neon-edge outline-none ring-inset focus-visible:ring-3 focus-visible:ring-ring/60"
+                @click="take()"
+            >
+                <Plus class="size-7" stroke-width="2.5" aria-hidden="true" />
+            </button>
         </nav>
 
         <input ref="input" type="file" accept="application/pdf,.pdf" multiple hidden @change="choose" />
+        <!-- PDFs over the window: the eyes have seen them. -->
         <div
             v-if="dropping"
-            class="pointer-events-none fixed inset-3 z-50 grid place-items-center rounded-[2rem] border-4 border-dashed border-neon bg-ink/92 font-display text-3xl font-extrabold tracking-tight text-ink-foreground"
+            class="stage pointer-events-none fixed inset-3 z-50 grid place-items-center rounded-[2.25rem] border-2 border-dashed border-neon/70 p-6 text-center"
+            data-mood="less"
         >
-            <span>Drop them. Dooit will <span class="highlight">do it</span>.</span>
+            <div class="aurora" aria-hidden="true"><i /><i /><i /></div>
+            <div>
+                <Eyes class="text-[5.5rem]" />
+                <p class="mt-6 font-display text-4xl font-extrabold tracking-tight sm:text-5xl">Drop them. <span class="voice font-normal text-neon">Dooit will do it.</span></p>
+            </div>
         </div>
         <Dialogs />
         <Toaster

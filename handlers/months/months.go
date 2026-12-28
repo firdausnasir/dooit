@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
+	"app/ledger"
 	"app/services"
 )
 
@@ -28,18 +29,23 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	rows := make([]row, len(v.Months))
-	for i, m := range v.Months {
-		rows[i] = row{m.Ref, m.Name, m.Short, m.Year, m.Total, m.Share, m.Status, m.Label}
-	}
-	props := inertia.Props{"months": rows, "years": v.Years, "last12": v.Last12, "open": nil}
+	props := inertia.Props{"months": rows(v), "years": v.Years, "last12": v.Last12, "open": nil}
 	if m, ok := v.Month(v.Open); ok {
 		props["open"] = m
 	}
 	return inertia.Render("Months/Index", props)
 }
 
-// Show is one month.
+// rows is every month, the newest first, as the reel and the history show them.
+func rows(v ledger.StateView) []row {
+	out := make([]row, len(v.Months))
+	for i, m := range v.Months {
+		out[i] = row{m.Ref, m.Name, m.Short, m.Year, m.Total, m.Share, m.Status, m.Label}
+	}
+	return out
+}
+
+// Show is one month. It gets the other months too, because its reel moves between them.
 func Show(r *web.Request) *web.Response { return page(r, "Months/Show") }
 
 // Statements tells which statements a month has and which it still needs.
@@ -57,5 +63,9 @@ func page(r *web.Request, component string) *web.Response {
 	if !ok || component == "Months/Compare" && m.Compare == nil {
 		return web.Abort(http.StatusNotFound)
 	}
-	return inertia.Render(component, inertia.Props{"month": m})
+	props := inertia.Props{"month": m}
+	if component == "Months/Show" {
+		props["months"] = rows(v)
+	}
+	return inertia.Render(component, props)
 }

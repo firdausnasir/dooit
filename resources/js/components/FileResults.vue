@@ -32,11 +32,11 @@ function openCard(id: number) {
 </script>
 
 <template>
-    <Rows v-if="questions.length || failed.length" class="[&>ul]:bg-muted/60 [&>ul]:shadow-none">
+    <Rows v-if="questions.length || failed.length" class="[&>ul]:bg-muted [&>ul]:shadow-none [&>ul]:ring-0">
         <FileQuestion v-for="f in questions" :key="f.id" :file="f" />
         <Row v-for="f in failed" :key="f.id" :icon="TriangleAlert" look :title="f.name" :small="f.text" />
     </Rows>
-    <Rows v-if="cards.length || same" class="[&>ul]:bg-muted/60 [&>ul]:shadow-none">
+    <Rows v-if="cards.length || same" class="[&>ul]:bg-muted [&>ul]:shadow-none [&>ul]:ring-0">
         <template v-for="c in cards" :key="c.id">
             <Row
                 v-if="c.new"

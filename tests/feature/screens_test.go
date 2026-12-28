@@ -28,8 +28,10 @@ func TestScreens(t *testing.T) {
 		statement.Row{Date: tests.On(t, "2026-12-12"), Description: "PAYMENT RECEIVED", Cents: 10000, Direction: statement.MoneyIn})
 	client.Get("/").AssertProp("open.ref", "2026-12").AssertProp("months.1.total", "100.00").AssertPropMissing("months.0.cards").AssertProp("newTotal", "December 2026 is 70.00")
 	client.Get("/months/2026-12").AssertOK().AssertInertia("Months/Show").AssertProp("month.before", "2026-11").AssertProp("month.after", "").
-		AssertProp("month.cards.0.line", "Card 1111")
-	client.Get("/months/2026-12/statements").AssertOK().AssertInertia("Months/Statements").AssertProp("month.statements.0.name", "X")
+		AssertProp("month.cards.0.line", "Card 1111").
+		// The reel on a month leads to every other month, so it gets their totals too.
+		AssertPropCount("months", 2).AssertProp("months.1.total", "100.00").AssertPropMissing("months.0.cards")
+	client.Get("/months/2026-12/statements").AssertOK().AssertInertia("Months/Statements").AssertProp("month.statements.0.name", "X").AssertPropMissing("months")
 	client.Get("/months/2026-12/compare").AssertOK().AssertInertia("Months/Compare").AssertProp("month.compare.diff", "30.00 less")
 	client.Get("/months/2026-11/compare").AssertNotFound().AssertInertia("Error") // there is no month before it
 	client.Get("/cards").AssertProp("cards.0.name", "X").AssertPropCount("cards.0.statements", 0)
