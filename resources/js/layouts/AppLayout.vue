@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The parts that never move. Phone: a tab bar with Add in it. Desktop: the menu on the left.
 import { Link, router, usePage } from '@inertiajs/vue3';
-import { CreditCard, House, Plus, Settings } from '@lucide/vue';
+import { CreditCard, House, LogOut, Plus, Settings } from '@lucide/vue';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import Dialogs from '@/components/Dialogs.vue';
 import Logo from '@/components/Logo.vue';
@@ -9,9 +9,10 @@ import { Button } from '@/components/ui/button';
 import { Toaster } from '@/components/ui/sonner';
 import { AWAY, isAway, say } from '@/lib/act';
 import { close } from '@/lib/dialogs';
-import { addFiles } from '@/lib/files';
+import { addFiles, setChooser } from '@/lib/files';
 import { notice, start } from '@/lib/fresh';
 import { takeShared } from '@/lib/offline';
+import { logout } from '@/lib/session';
 
 const PLACES = [
     { to: '/', name: 'Home', icon: House },
@@ -26,6 +27,7 @@ const here = computed(() => {
 });
 
 const input = ref<HTMLInputElement>();
+const user = computed(() => page.props.auth?.user);
 const dropping = ref(false);
 
 function take(files?: Iterable<File> | null) {
@@ -74,6 +76,7 @@ const stopHttp = router.on('httpException', (event) => {
 });
 
 onMounted(async () => {
+    setChooser(() => take());
     addEventListener('dragover', over);
     addEventListener('dragleave', leave);
     addEventListener('drop', drop);
@@ -94,41 +97,52 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <div class="min-h-dvh lg:grid lg:grid-cols-[15rem_1fr]">
-        <aside class="dark dark-menu sticky top-0 hidden h-dvh flex-col gap-6 bg-menu px-4 py-6 text-foreground lg:flex">
+    <div class="min-h-dvh lg:grid lg:grid-cols-[16rem_1fr]">
+        <aside class="dark dark-menu sticky top-0 hidden h-dvh flex-col gap-7 bg-menu px-4 py-6 text-foreground lg:flex">
             <Logo class="px-2" />
-            <Button variant="neon" size="lg" class="justify-start" @click="take()"><Plus aria-hidden="true" />Add statements</Button>
-            <nav aria-label="Dooit">
+            <Button variant="neon" size="lg" class="press justify-start" @click="take()"><Plus aria-hidden="true" />Add statements</Button>
+            <nav aria-label="Dooit" class="flex-1">
                 <ul class="space-y-1">
                     <li v-for="p in PLACES" :key="p.to">
                         <Link
                             :href="p.to"
                             prefetch
                             :aria-current="here === p.to ? 'page' : undefined"
-                            class="flex h-11 items-center gap-3 rounded-xl px-3 font-medium text-muted-foreground outline-none hover:bg-secondary/60 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current]:bg-secondary aria-[current]:text-foreground"
+                            class="group flex h-11 items-center gap-3 rounded-xl px-3 font-medium text-muted-foreground outline-none hover:bg-secondary/60 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current]:bg-secondary aria-[current]:text-foreground"
                         >
                             <component :is="p.icon" class="size-5" aria-hidden="true" />{{ p.name }}
+                            <span class="ml-auto hidden size-2 rounded-full bg-neon group-aria-[current]:block" aria-hidden="true" />
                         </Link>
                     </li>
                 </ul>
             </nav>
+            <div v-if="user" class="flex items-center gap-3 rounded-2xl bg-secondary/60 p-2 pl-3">
+                <span class="grid size-9 shrink-0 place-items-center rounded-full bg-neon font-display text-base font-extrabold text-neon-foreground" aria-hidden="true">{{
+                    user.name.slice(0, 1).toUpperCase()
+                }}</span>
+                <span class="min-w-0 flex-1 truncate font-medium">{{ user.name }}</span>
+                <Button variant="ghost" size="icon-lg" class="rounded-full text-muted-foreground" aria-label="Log out" title="Log out" @click="logout()"
+                    ><LogOut aria-hidden="true"
+                /></Button>
+            </div>
         </aside>
 
-        <main class="mx-auto w-full max-w-5xl px-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:px-6 lg:pb-12">
+        <main class="mx-auto w-full max-w-7xl px-4 pb-[calc(7.5rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:pb-12">
             <slot />
         </main>
 
-        <nav aria-label="Dooit" class="fixed inset-x-0 bottom-0 z-30 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
-            <ul class="mx-auto flex h-17 max-w-lg items-center px-2 *:flex-1">
-                <li v-for="p in PLACES" :key="p.to">
+        <!-- A pill that floats over the page, with Add as the one bright thing in it. -->
+        <nav aria-label="Dooit" class="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
+            <ul
+                class="pointer-events-auto mx-auto flex h-16 max-w-sm items-center gap-1 rounded-full bg-ink/92 p-1.5 text-ink-foreground shadow-xl shadow-ink/25 ring-1 ring-white/10 backdrop-blur-xl backdrop-saturate-150"
+            >
+                <li v-for="p in PLACES" :key="p.to" class="flex-1">
                     <Link
                         :href="p.to"
                         :aria-current="here === p.to ? 'page' : undefined"
-                        class="group flex flex-col items-center gap-0.5 rounded-xl py-1 text-xs font-semibold text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current]:text-foreground"
+                        class="press flex h-13 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-semibold text-ink-muted outline-none focus-visible:ring-3 focus-visible:ring-neon/60 aria-[current]:bg-ink-raised aria-[current]:text-ink-foreground"
                     >
-                        <span class="grid h-8 w-14 place-items-center rounded-full group-aria-[current]:bg-primary group-aria-[current]:text-primary-foreground">
-                            <component :is="p.icon" class="size-5" aria-hidden="true" />
-                        </span>
+                        <component :is="p.icon" class="size-5" aria-hidden="true" />
                         {{ p.name }}
                     </Link>
                 </li>
@@ -136,13 +150,10 @@ onUnmounted(() => {
                     <button
                         type="button"
                         aria-label="Add statements"
-                        class="flex w-full flex-col items-center gap-0.5 rounded-xl py-1 text-xs font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                        class="press grid size-13 place-items-center rounded-full bg-neon text-neon-foreground outline-none focus-visible:ring-3 focus-visible:ring-neon/60"
                         @click="take()"
                     >
-                        <span class="grid h-8 w-14 place-items-center rounded-full bg-neon text-neon-foreground ring-1 ring-neon-edge ring-inset"
-                            ><Plus class="size-5" aria-hidden="true"
-                        /></span>
-                        Add
+                        <Plus class="size-6" stroke-width="2.5" aria-hidden="true" />
                     </button>
                 </li>
             </ul>
@@ -151,14 +162,14 @@ onUnmounted(() => {
         <input ref="input" type="file" accept="application/pdf,.pdf" multiple hidden @change="choose" />
         <div
             v-if="dropping"
-            class="pointer-events-none fixed inset-3 z-50 grid place-items-center rounded-3xl border-4 border-dashed border-primary bg-background/90 text-2xl font-bold"
+            class="pointer-events-none fixed inset-3 z-50 grid place-items-center rounded-[2rem] border-4 border-dashed border-neon bg-ink/92 font-display text-3xl font-extrabold tracking-tight text-ink-foreground"
         >
-            Drop the PDFs to add them
+            <span>Drop them. Dooit will <span class="highlight">do it</span>.</span>
         </div>
         <Dialogs />
         <Toaster
             position="bottom-center"
-            :mobile-offset="{ bottom: '96px' }"
+            :mobile-offset="{ bottom: '104px' }"
             :toast-options="{
                 classes: { toast: 'font-sans! text-base! rounded-2xl!', actionButton: 'h-9! rounded-full! bg-primary! px-4! text-sm! font-semibold! text-primary-foreground!' },
             }"

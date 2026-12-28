@@ -4,6 +4,8 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Three voices. Inter says things, Bricolage says the numbers that matter, and Geist Mono
+   is the small print of a statement. All three come from this app, never another host. */
 @font-face {
     font-family: Inter;
     font-weight: 400 700;
@@ -11,64 +13,93 @@
     src: url('../fonts/Inter-latin-wght.woff2') format('woff2');
 }
 
-/* Backgrounds, then navy, then neon yellow. Neon is for the main button, for where you
-   are, and for what needs you. On white it has a dark lime edge, because on its own it
-   is too light to see. Text needs a contrast of 4.5:1, shapes with a meaning need 3:1. */
+@font-face {
+    font-family: Bricolage;
+    font-weight: 200 800;
+    font-display: swap;
+    src: url('../../node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-opsz-normal.woff2') format('woff2-variations');
+}
+
+@font-face {
+    font-family: 'Geist Mono';
+    font-weight: 100 900;
+    font-display: swap;
+    src: url('../../node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2') format('woff2-variations');
+}
+
+/* Paper, ink and one highlighter. The page is a sheet of statement paper, what matters
+   most is printed in ink, and the highlighter marks the one thing to read first: the
+   main button, where you are, and what needs you. On paper the highlighter has a dark
+   edge, because on its own it is too light to see. Text needs a contrast of 4.5:1,
+   shapes with a meaning need 3:1. */
 :root {
-    --background: #f1f3f9;
-    --foreground: #10162e;
-    --card: #ffffff;
-    --card-foreground: #10162e;
-    --popover: #ffffff;
-    --popover-foreground: #10162e;
-    --primary: #26336f;
-    --primary-foreground: #ffffff;
-    --secondary: #e3e8f3;
-    --secondary-foreground: #10162e;
-    --muted: #e3e8f3;
-    --muted-foreground: #58617e;
-    --accent: #e9edf6;
-    --accent-foreground: #10162e;
+    --background: #f4f1e8;
+    --foreground: #0d1126;
+    --card: #fffdf7;
+    --card-foreground: #0d1126;
+    --popover: #fffdf7;
+    --popover-foreground: #0d1126;
+    --primary: #0d1126;
+    --primary-foreground: #f7f5ee;
+    --secondary: #e8e4d6;
+    --secondary-foreground: #0d1126;
+    --muted: #ebe7da;
+    --muted-foreground: #5b5e70;
+    --accent: #efebdf;
+    --accent-foreground: #0d1126;
     --destructive: #b3261e;
     --destructive-foreground: #ffffff;
-    --border: #d5dbe8;
-    --input: #7682b0;
-    --ring: #26336f;
-    --neon: #e0f224;
+    --border: #ddd8c8;
+    --input: #85879a;
+    --ring: #0d1126;
+    --neon: #e3f93d;
     --neon-edge: #6e7d00;
-    --neon-foreground: #10162e;
-    --quiet: #7682b0;
+    --neon-foreground: #0d1126;
+    --quiet: #85879a;
+    /* The ink card is dark in both themes. */
+    --ink: #0d1126;
+    --ink-raised: #1a2040;
+    --ink-foreground: #f7f5ee;
+    --ink-muted: #a7abc4;
+    --ink-line: rgb(255 255 255 / 0.09);
+    --more: #ff8a6b;
     --radius: 0.75rem;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 .dark {
-    --background: #0d1224;
-    --foreground: #f5f7ff;
-    --card: #171e3a;
-    --card-foreground: #f5f7ff;
-    --popover: #1c2446;
-    --popover-foreground: #f5f7ff;
-    --primary: #b3c0f3;
-    --primary-foreground: #141b34;
-    --secondary: #27315a;
-    --secondary-foreground: #f5f7ff;
-    --muted: #27315a;
-    --muted-foreground: #a3adcb;
-    --accent: #202a50;
-    --accent-foreground: #f5f7ff;
+    --background: #080a17;
+    --foreground: #f4f2ea;
+    --card: #11152c;
+    --card-foreground: #f4f2ea;
+    --popover: #171c38;
+    --popover-foreground: #f4f2ea;
+    --primary: #f4f2ea;
+    --primary-foreground: #0d1126;
+    --secondary: #222848;
+    --secondary-foreground: #f4f2ea;
+    --muted: #1c213f;
+    --muted-foreground: #a3a7c0;
+    --accent: #1a1f3c;
+    --accent-foreground: #f4f2ea;
     --destructive: #ff9a8f;
     --destructive-foreground: #141b34;
-    --border: #2b355f;
-    --input: #6b7ab8;
-    --ring: #b3c0f3;
-    --neon: #eaf44e;
+    --border: #252b4c;
+    --input: #6d7399;
+    --ring: #f4f2ea;
+    --neon: #e6fa4b;
     --neon-edge: transparent;
-    --neon-foreground: #141b34;
-    --quiet: #6b7ab8;
+    --neon-foreground: #0d1126;
+    --quiet: #6d7399;
+    --ink: #151a36;
+    --ink-raised: #222848;
 }
 
 @theme inline {
     --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
+    --font-display: Bricolage, Inter, ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
@@ -97,7 +128,51 @@
     --color-neon-edge: var(--neon-edge);
     --color-neon-foreground: var(--neon-foreground);
     --color-quiet: var(--quiet);
-    --color-menu: #161e3d;
+    --color-ink: var(--ink);
+    --color-ink-raised: var(--ink-raised);
+    --color-ink-foreground: var(--ink-foreground);
+    --color-ink-muted: var(--ink-muted);
+    --color-ink-line: var(--ink-line);
+    --color-more: var(--more);
+    --color-menu: #0d1126;
+
+    --animate-rise: rise 0.5s var(--ease-out) both;
+    --animate-grow: grow 0.7s var(--ease-out) both;
+    --animate-fill: fill 0.7s var(--ease-out) both;
+    --animate-stamp: stamp 0.45s var(--ease-out) 0.55s both;
+    --animate-swipe: swipe 0.6s var(--ease-out) 0.5s both;
+}
+
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+}
+
+@keyframes grow {
+    from {
+        transform: scaleY(0.04);
+    }
+}
+
+@keyframes fill {
+    from {
+        transform: scaleX(0.04);
+    }
+}
+
+@keyframes stamp {
+    from {
+        opacity: 0;
+        transform: rotate(-14deg) scale(1.35);
+    }
+}
+
+@keyframes swipe {
+    from {
+        background-size: 0% var(--stroke);
+    }
 }
 
 @layer base {
@@ -127,13 +202,87 @@
         font-size: 16px;
     }
 
+    ::selection {
+        background: var(--neon);
+        color: var(--neon-foreground);
+    }
+
     @media (prefers-reduced-motion: reduce) {
         *,
         ::before,
         ::after {
             animation-duration: 0.01ms !important;
+            animation-delay: 0ms !important;
             transition-duration: 0.01ms !important;
+            transition-delay: 0ms !important;
         }
+    }
+}
+
+@layer components {
+    /* The small print: labels, dates and counts, as a statement prints them. */
+    .eyebrow {
+        @apply font-mono text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase;
+    }
+
+    /* An amount in a list. Every digit has the same width, so columns line up. */
+    .amount {
+        @apply font-mono text-[15px] font-medium tracking-tight tabular-nums;
+    }
+
+    /* A stroke of highlighter behind the words that matter. */
+    .highlight {
+        @apply text-neon-foreground;
+        padding: 0.05em 0.3em;
+        margin: 0 -0.1em;
+        border-radius: 0.2em 0.45em 0.25em 0.4em;
+        --stroke: 100%;
+        background: linear-gradient(var(--neon), var(--neon)) left 72% / 100% var(--stroke) no-repeat;
+        box-decoration-break: clone;
+        -webkit-box-decoration-break: clone;
+    }
+
+    /* On a headline the stroke hugs the word, so it cannot touch the line above it. */
+    .highlight.headline {
+        display: inline-block;
+        line-height: 0.88;
+        padding: 0.05em 0.14em 0.09em;
+        border-radius: 0.08em 0.16em 0.1em 0.14em;
+    }
+
+    /* The dots that lead from a name to its amount. */
+    .leader {
+        @apply min-w-4 flex-1 self-end border-b border-dotted border-quiet/60;
+        margin-bottom: 0.38em;
+    }
+
+    /* A sheet of ink, ruled like a ledger, with the highlighter glowing in one corner. */
+    .ink-sheet {
+        @apply relative isolate overflow-hidden bg-ink text-ink-foreground;
+    }
+
+    .ink-sheet::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background:
+            radial-gradient(60% 55% at 92% 0%, color-mix(in oklab, var(--neon) 26%, transparent), transparent 70%),
+            radial-gradient(50% 60% at 0% 100%, rgb(110 130 255 / 0.16), transparent 70%), repeating-linear-gradient(to bottom, transparent 0 31px, var(--ink-line) 31px 32px);
+    }
+
+    /* Anything that can be pressed answers the press. */
+    .press {
+        transition: transform 160ms var(--ease-out);
+    }
+
+    .press:active {
+        transform: scale(0.97);
+    }
+
+    /* Stripes mean "not complete": there is more to come. */
+    .hatched {
+        background-image: repeating-linear-gradient(-45deg, currentColor 0 2px, transparent 2px 6px);
     }
 }
 
@@ -154,9 +303,17 @@
 #nprogress .bar {
     height: 3px;
     width: 100%;
-    background: var(--quiet);
+    background: var(--neon);
+    box-shadow: 0 0 0 1px var(--neon-edge);
 }
 
 #nprogress :is(.peg, .spinner) {
     display: none;
+}
+
+/* Torn off at the bottom, the way a receipt leaves the printer. The teeth are cut out of
+   the bottom padding. */
+@utility torn {
+    --tooth: 9px;
+    mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--tooth)) 100%;
 }

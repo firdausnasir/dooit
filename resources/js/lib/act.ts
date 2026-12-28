@@ -19,11 +19,15 @@ export function say(text: string, undo?: () => void) {
     toast(text, { duration: undo ? 10_000 : 4_000, action: undo && { label: 'Undo', onClick: undo } });
 }
 
-/** Sends a change and returns what went wrong, or null. The caller says it. */
-export function send({ method, url, data }: Change): Promise<{ problem: string | null; text: string }> {
+/**
+ * Sends a change and returns what went wrong, or null. The caller says it. errors has
+ * what the server said about each field, for a form that shows it next to the field.
+ */
+export function send({ method, url, data }: Change): Promise<{ problem: string | null; text: string; errors: Record<string, string> }> {
     return new Promise((resolve) => {
         let problem: string | null = AWAY;
         let text = '';
+        let errors: Record<string, string> = {};
         router.visit(url, {
             method,
             data,
@@ -34,15 +38,16 @@ export function send({ method, url, data }: Change): Promise<{ problem: string |
                 text = page.flash?.toast ?? '';
                 noticeChange();
             },
-            onError: (errors) => {
-                problem = String(Object.values(errors)[0]);
+            onError: (found) => {
+                errors = found;
+                problem = String(Object.values(found)[0]);
             },
             onHttpException: ({ status }) => {
                 problem = isAway(status) ? AWAY : 'Something went wrong. See the server log';
                 return false;
             },
             onNetworkError: () => false,
-            onFinish: () => resolve({ problem, text }),
+            onFinish: () => resolve({ problem, text, errors }),
         });
     });
 }

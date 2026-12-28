@@ -3,7 +3,7 @@ import { ref, useId } from 'vue';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 
-defineProps<{ label: string; error?: string }>();
+defineProps<{ label: string; error?: string; autocomplete?: string; name?: string }>();
 const value = defineModel<string>({ required: true });
 const shown = ref(false);
 const id = useId();
@@ -18,7 +18,8 @@ const id = useId();
                 v-model="value"
                 :type="shown ? 'text' : 'password'"
                 class="h-12 rounded-xl pr-18"
-                autocomplete="off"
+                :name="name"
+                :autocomplete="autocomplete ?? 'off'"
                 autocapitalize="none"
                 spellcheck="false"
                 :aria-invalid="!!error"
