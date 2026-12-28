@@ -71,6 +71,9 @@ The last two are read on the first start only. After that, change them in Settin
   wrong with it.
 - Behind Tailscale serve every device looks like one address, so wrong passwords from one
   of them make the login wait for all of them.
+- Behind an https proxy, such as Tailscale serve or a Cloudflare tunnel, the proxy has to
+  send `X-Forwarded-Proto: https`. Both do. Dooit then sends the browser on to https
+  addresses after a login and a logout.
 - A new password logs a lost phone out the next time it reaches the server. Until then it
   still shows its offline copy, and nothing can remove that from far away.
 - On plain http, the Back button can still show a page after you log out. Close the tab.

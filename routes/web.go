@@ -38,8 +38,9 @@ func Web(route *routing.Router, _ *config.Config) {
 		route.Post("/login", login.Store).Name("login.store")
 	})
 
-	// Everything else is for the owner. A guest is sent to the login.
-	route.Middleware(setup.Done{}, auth.Authenticate{}).Group(owned)
+	// Everything else is for the owner. A guest is sent to the login, which opens the
+	// page they asked for afterwards.
+	route.Middleware(setup.Done{}, login.Asked{}, auth.Authenticate{}).Group(owned)
 }
 
 func owned(route *routing.Router) {

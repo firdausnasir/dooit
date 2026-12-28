@@ -38,6 +38,8 @@ Dooit is a Laravel for Go application with a Vue and Inertia interface. It reads
 - A guest must never get the numbers: `state.Shared` gives a guest none, and `public/sw.js` removes the saved pages when the server shows the login.
 - Keep the checks in `support/security` next to Laravel's token check, and do not add Laravel's default CORS middleware.
 - A guest learns nothing about the account: the login page does not name the owner, and every refused login is worded the same way. The login cookie is sent over https only, unless `SESSION_SECURE_COOKIE=false`.
+- The app sits behind an https proxy, so it trusts `X-Forwarded-Proto` and nothing else from a proxy. Do not trust `X-Forwarded-For`: the login counts wrong passwords by address.
+- `login.Asked` stands before `auth.Authenticate` and sends a guest to the login without remembering the address, unless a person opened that address. Without it, a file the browser asks for by itself becomes the page after the login.
 - Never log a password, a hash or a token. A console prompt repeats a refused answer, so check a typed password in the command itself.
 - The app key is a file next to the vault key, and sessions are files next to the database. Neither goes into the database, because Backup sends that whole file.
 - Migrations only move forward, and must open the databases that people already have.
