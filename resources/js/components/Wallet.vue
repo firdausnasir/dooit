@@ -21,7 +21,7 @@ const listed = computed(() => {
 <template>
     <section v-if="month.cards.length" class="panel p-4 sm:p-6">
         <header class="mb-4 flex items-baseline justify-between gap-3 px-1">
-            <h2 class="font-display text-xl font-bold tracking-tight sm:text-2xl">Who paid</h2>
+            <h2 class="text-xl font-bold sm:text-2xl">Who paid</h2>
             <span class="eyebrow">{{ plural(month.cards.length, 'card') }}</span>
         </header>
         <ul>

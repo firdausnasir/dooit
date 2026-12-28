@@ -9,50 +9,31 @@
 @property --mood {
     syntax: '<color>';
     inherits: true;
-    initial-value: #c3c8e6;
+    initial-value: #aed0e8;
 }
 
-/* Four voices. Inter says things, Bricolage says the numbers that matter, Instrument
-   Serif is Dooit talking, and Geist Mono is the small print of a statement. All of them
-   come from this app, never another host. */
+/* One font, Inter, for every word and every number: it is made to be read on a screen,
+   and its digits are plain. Weight and size say what matters, never a second typeface.
+   This file has its display cut too, which the browser uses by itself for large type. It
+   comes from this app, never another host. */
 @font-face {
     font-family: Inter;
-    font-weight: 400 700;
-    font-display: swap;
-    src: url('../fonts/Inter-latin-wght.woff2') format('woff2');
-}
-
-@font-face {
-    font-family: Bricolage;
-    font-weight: 200 800;
-    font-stretch: 75% 100%;
-    font-display: swap;
-    src: url('../../node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-standard-normal.woff2') format('woff2-variations');
-}
-
-@font-face {
-    font-family: 'Instrument Serif';
-    font-weight: 400;
-    font-style: italic;
-    font-display: swap;
-    src: url('../../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2') format('woff2');
-}
-
-@font-face {
-    font-family: 'Geist Mono';
     font-weight: 100 900;
     font-display: swap;
-    src: url('../../node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2') format('woff2-variations');
+    src: url('../../node_modules/@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2') format('woff2-variations');
 }
 
 /* Colour is kept for what it has to say, in this order:
    1. Ink and paper. Nearly everything: text, boxes, tiles, cards. More ink means more
       money, or more weight.
    2. The light on the stage. The verdict on a month: lime when it cost less than the
-      one before, coral when it cost more, pale when there is nothing to say.
+      one before, pink when it cost more, pale blue when there is nothing to say. The
+      three stand a third of the colour wheel from each other (OKLCH hue 120, 0 and
+      240), so each is as far from the other two as a colour can be. Lime is Dooit's
+      own, and the other two follow from it.
    3. Lime, away from the stage. The one thing to press: adding statements, sending a
       form, a row that needs an answer. And Dooit's eyes.
-   4. Coral, small. Something needs a look: a statement is missing, a total differs.
+   4. Pink, small. Something needs a look: a statement is missing, a total differs.
    A group of spending and a card have no colour of their own. Text needs a contrast of
    4.5:1, shapes with a meaning need 3:1. */
 :root {
@@ -85,8 +66,8 @@
     --ink-foreground: #f7f5ee;
     --ink-muted: #a9adc8;
     --ink-line: rgb(255 255 255 / 0.1);
-    --more: #ff8a6b;
-    --calm: #c3c8e6;
+    --more: #ff68a0;
+    --calm: #aed0e8;
     --radius: 0.75rem;
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -122,9 +103,6 @@
 
 @theme inline {
     --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
-    --font-display: Bricolage, Inter, ui-sans-serif, system-ui, sans-serif;
-    --font-voice: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
-    --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
@@ -306,20 +284,21 @@
 }
 
 @layer components {
-    /* The small print: labels, dates and counts, as a statement prints them. */
+    /* The small print: labels, dates and counts. */
     .eyebrow {
-        @apply font-mono text-[11px] font-medium tracking-[0.1em] text-muted-foreground uppercase;
+        @apply text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase;
     }
 
-    /* An amount in a list. Every digit has the same width, so columns line up. */
+    /* An amount in a list. Every digit has the same width, so columns line up. The
+       digits keep the room the font gives them: numbers are read one digit at a time. */
     .amount {
-        @apply font-mono text-[15px] font-medium tracking-tight tabular-nums;
+        @apply text-[15px] font-medium tabular-nums;
     }
 
-    /* Dooit talking. */
+    /* Dooit talking: a month's name, or its one sentence at the top of a page. */
     .voice {
-        @apply font-voice font-normal italic;
-        letter-spacing: -0.01em;
+        @apply font-semibold;
+        letter-spacing: -0.02em;
     }
 
     /* The dots that lead from a name to its amount. */
@@ -439,9 +418,9 @@
         color: var(--card);
     }
 
-    /* One word in coral: this needs a look. */
+    /* One word in pink: this needs a look. */
     .flag {
-        @apply rounded-full bg-more px-2 py-0.5 font-mono text-[10px] font-semibold tracking-[0.08em] text-ink uppercase;
+        @apply rounded-full bg-more px-2 py-0.5 text-[10px] font-bold tracking-[0.06em] text-ink uppercase;
     }
 
     /* A card as the plastic it is. Every card is the same ink. */

@@ -14,7 +14,7 @@ defineProps<{ label: string; mood?: 'less' | 'more' }>();
             <p class="eyebrow min-w-0 truncate text-ink-muted">{{ label }}</p>
             <Eyes class="shrink-0 text-[2rem]" />
         </div>
-        <p class="voice mt-9 text-[clamp(2.25rem,10vw,3.5rem)] leading-[1.02] text-balance"><slot /></p>
+        <p class="voice mt-9 text-[clamp(1.9rem,8.5vw,2.75rem)] leading-[1.1] text-balance"><slot /></p>
         <div v-if="$slots.below" class="mt-6 text-[15px] leading-relaxed text-pretty text-ink-muted"><slot name="below" /></div>
     </section>
 </template>

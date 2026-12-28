@@ -17,7 +17,7 @@ const LINES = [72, 100, 58, 90, 44, 84, 66];
             </div>
             <div class="min-w-0 flex-1">
                 <p class="eyebrow flex items-center gap-2 text-ink-muted"><Eyes class="text-base" />Reading {{ Math.min(done + 1, of) }} of {{ of }}</p>
-                <p class="mt-1.5 truncate font-display text-lg leading-tight font-bold tracking-tight">{{ name ?? 'Your statement' }}</p>
+                <p class="mt-1.5 truncate text-lg leading-tight font-bold">{{ name ?? 'Your statement' }}</p>
                 <div
                     class="mt-3 h-1.5 overflow-hidden rounded-full bg-white/12"
                     role="progressbar"

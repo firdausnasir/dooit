@@ -23,8 +23,8 @@ const open = !window.isSecureContext;
             <Logo plain class="text-[30px]" />
             <div class="animate-rise">
                 <Eyes class="text-[clamp(4.5rem,18vw,9rem)]" />
-                <p class="mt-6 font-display text-[clamp(2.5rem,10vw,5.25rem)] leading-[0.95] font-extrabold tracking-[-0.04em] lg:mt-10">
-                    Where did the <span class="voice pr-1 font-normal text-neon">duit</span> go?
+                <p class="mt-6 text-[clamp(2.5rem,10vw,5.25rem)] leading-[0.95] font-extrabold tracking-[-0.015em] lg:mt-10">
+                    Where did the <span class="text-neon">duit</span> go?
                 </p>
                 <p class="mt-4 max-w-md text-lg leading-relaxed text-ink-muted lg:mt-6 lg:text-xl">Your statements go in. What each month really cost comes out.</p>
             </div>

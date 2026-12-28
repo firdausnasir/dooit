@@ -23,9 +23,7 @@ const STEPS = [
                 <Logo class="lg:hidden" />
                 <div class="mt-10 lg:mt-0"><Eyes class="text-[clamp(4.5rem,20vw,8rem)]" /></div>
                 <p class="eyebrow mt-8 text-ink-muted"><template v-if="name">Hi {{ name }} · </template>Nothing added yet</p>
-                <h2 class="mt-3 font-display text-[clamp(2.75rem,12vw,6rem)] leading-[0.95] font-extrabold tracking-[-0.04em]">
-                    Where did the <span class="voice pr-1 font-normal text-neon">duit</span> go?
-                </h2>
+                <h2 class="mt-3 text-[clamp(2.75rem,12vw,6rem)] leading-[0.95] font-extrabold tracking-[-0.015em]">Where did the <span class="text-neon">duit</span> go?</h2>
                 <p class="mt-5 max-w-md text-lg leading-relaxed text-ink-muted">
                     Add your statements and Dooit tells you what each month cost. Nothing leaves this server, and no bank login is needed.
                 </p>
@@ -43,10 +41,10 @@ const STEPS = [
             <li v-for="(s, i) in STEPS" :key="s.title" class="panel flex animate-rise flex-col gap-8 p-5 sm:p-6" :style="{ animationDelay: `${120 + i * 70}ms` }">
                 <span class="flex items-center justify-between">
                     <span class="grid size-11 place-items-center rounded-2xl bg-muted"><component :is="s.icon" class="size-5" aria-hidden="true" /></span>
-                    <span class="voice text-4xl leading-none opacity-60">{{ i + 1 }}</span>
+                    <span class="text-4xl leading-none font-bold tabular-nums opacity-60">{{ i + 1 }}</span>
                 </span>
                 <div>
-                    <h3 class="font-display text-2xl leading-tight font-extrabold tracking-tight">{{ s.title }}</h3>
+                    <h3 class="text-2xl leading-tight font-extrabold">{{ s.title }}</h3>
                     <p class="mt-1.5 text-[15px] opacity-80">{{ s.text }}</p>
                 </div>
             </li>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The one thing Dooit is for: what a month cost. The month stands on a stage, with its
 // number as large as the screen allows, and the light in the room is the verdict: lime
-// when the month cost less than the one before it, coral when it cost more.
+// when the month cost less than the one before it, pink when it cost more.
 //
 // Every part has a place and a height of its own. Another month changes what the parts
 // say and never where they are, so a button is still under the finger for the next press.
@@ -55,8 +55,8 @@ const FACT = 'frost flex h-12 items-center gap-2.5 rounded-2xl pr-3.5 pl-2 text-
                 </div>
 
                 <div class="mt-4 flex h-14 items-center justify-between gap-3 lg:mt-6">
-                    <h1 tabindex="-1" class="min-w-0 truncate py-1 font-display text-[clamp(1.2rem,5.6cqw,1.875rem)] font-semibold tracking-tight text-ink-muted outline-none">
-                        <span class="voice mr-1 pr-0.5 text-[1.6em] leading-none text-ink-foreground">{{ month.short }}</span> {{ full ? 'cost you' : 'so far' }}
+                    <h1 tabindex="-1" class="min-w-0 truncate py-1 text-[clamp(1.2rem,5.6cqw,1.875rem)] font-semibold text-ink-muted outline-none">
+                        <span class="voice mr-1 text-[1.5em] leading-none text-ink-foreground">{{ month.short }}</span> {{ full ? 'cost you' : 'so far' }}
                     </h1>
                     <div class="flex shrink-0 gap-1.5">
                         <template v-for="step in steps" :key="step.name">

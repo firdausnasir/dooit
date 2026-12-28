@@ -55,7 +55,7 @@ const tiles = computed(() => {
     <!-- The box stays on a month that cost nothing, so the one beside it keeps its place. -->
     <section class="panel @container flex flex-col p-4 sm:p-6">
         <header class="mb-4 flex items-baseline justify-between gap-3 px-1">
-            <h2 class="font-display text-xl font-bold tracking-tight sm:text-2xl">Where it went</h2>
+            <h2 class="text-xl font-bold sm:text-2xl">Where it went</h2>
             <span v-if="month.categories.length" class="eyebrow">{{ plural(month.categories.length, 'group') }}</span>
         </header>
         <p v-if="!month.categories.length" class="grid flex-1 place-items-center px-1 py-10 text-center text-muted-foreground">Nothing was spent in {{ month.name }}.</p>
@@ -86,18 +86,14 @@ const tiles = computed(() => {
                         <span class="grid size-9 place-items-center rounded-xl bg-current/10"><component :is="t.icon" class="size-5" /></span>
                         <span>
                             <span class="block text-sm leading-tight font-semibold text-balance">{{ t.name }}</span>
-                            <span
-                                class="mt-0.5 block font-display leading-none font-extrabold tracking-tight tabular-nums [font-stretch:88%]"
-                                :class="i ? 'text-2xl' : 'text-[clamp(1.75rem,9cqw,2.75rem)]'"
-                                >{{ t.amount }}</span
-                            >
+                            <span class="mt-0.5 block leading-none font-extrabold tabular-nums" :class="i ? 'text-2xl' : 'text-[clamp(1.75rem,9cqw,2.75rem)]'">{{ t.amount }}</span>
                         </span>
                     </span>
                     <span v-else-if="t.size === 'medium'" class="flex h-full flex-col justify-between p-2.5">
                         <component :is="t.icon" class="size-4.5" />
                         <span>
                             <span class="block truncate text-xs font-semibold">{{ t.name }}</span>
-                            <span class="block font-mono text-[13px] font-semibold tracking-tight tabular-nums">{{ t.amount }}</span>
+                            <span class="block text-[13px] font-semibold tabular-nums">{{ t.amount }}</span>
                         </span>
                     </span>
                     <span v-else-if="t.size === 'small'" class="grid h-full place-items-center"><component :is="t.icon" class="size-4" /></span>

@@ -8,6 +8,7 @@ import PasswordField from '@/components/PasswordField.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import Row from '@/components/Row.vue';
 import Rows from '@/components/Rows.vue';
+import Split from '@/components/Split.vue';
 import SwitchRow from '@/components/SwitchRow.vue';
 import { Button } from '@/components/ui/button';
 import { act, say, send } from '@/lib/act';
@@ -83,18 +84,20 @@ async function change() {
 
 <template>
     <PageHeader title="Settings" />
-    <div class="mx-auto max-w-2xl space-y-6">
-        <Band label="Kept on your own server">
-            It all stays with <span class="text-mood">you</span>.
-            <template #below>
-                <dl class="grid grid-cols-2 gap-3">
-                    <div v-for="[count, ...name] in kept" :key="name.join()" class="frost rounded-2xl px-4 py-3.5">
-                        <dd class="font-display text-3xl font-bold tracking-tight text-ink-foreground tabular-nums [font-stretch:88%] sm:text-4xl">{{ count }}</dd>
-                        <dt class="eyebrow mt-1 text-ink-muted">{{ name.join(' ') }}</dt>
-                    </div>
-                </dl>
-            </template>
-        </Band>
+    <Split>
+        <template #aside>
+            <Band label="Kept on your own server">
+                It all stays with <span class="text-mood">you</span>.
+                <template #below>
+                    <dl class="grid grid-cols-2 gap-3">
+                        <div v-for="[count, ...name] in kept" :key="name.join()" class="frost rounded-2xl px-4 py-3.5">
+                            <dd class="text-3xl font-bold text-ink-foreground tabular-nums sm:text-4xl">{{ count }}</dd>
+                            <dt class="eyebrow mt-1 text-ink-muted">{{ name.join(' ') }}</dt>
+                        </div>
+                    </dl>
+                </template>
+            </Band>
+        </template>
         <Rows>
             <Row :icon="CalendarDays" chevron title="Cycle starts on the" :small="cycleText" :value="ordinal(cycleDay)" @press="pickDay" />
             <Row :icon="Moon" title="Theme" small="On this device">
@@ -141,7 +144,7 @@ async function change() {
             <Row :title="user.name" small="Logged in on this device">
                 <template #end>
                     <span
-                        class="grid size-10 place-items-center rounded-full bg-neon font-display text-lg font-extrabold text-neon-foreground ring-1 ring-neon-edge ring-inset"
+                        class="grid size-10 place-items-center rounded-full bg-neon text-lg font-extrabold text-neon-foreground ring-1 ring-neon-edge ring-inset"
                         aria-hidden="true"
                         >{{ user.name.slice(0, 1).toUpperCase() }}</span
                     >
@@ -167,5 +170,5 @@ async function change() {
                 <Button size="lg" type="submit" form="change-password" :disabled="busy">Change</Button>
             </template>
         </Modal>
-    </div>
+    </Split>
 </template>

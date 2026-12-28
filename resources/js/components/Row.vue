@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The one row of every list. to opens a page, a press listener does something, and look is
-// lime: it needs you. tag is one word in coral, for a row that needs a look.
+// lime: it needs you. tag is one word in pink, for a row that needs a look.
 import { Link } from '@inertiajs/vue3';
 import { ChevronRight } from '@lucide/vue';
 import { computed, getCurrentInstance } from 'vue';

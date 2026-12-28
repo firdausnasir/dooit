@@ -5,6 +5,7 @@ import Band from '@/components/Band.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import Row from '@/components/Row.vue';
 import Rows from '@/components/Rows.vue';
+import Split from '@/components/Split.vue';
 import { show } from '@/lib/dialogs';
 import { Ask } from '@/lib/icons';
 import { monthPath, pathOf } from '@/lib/text';
@@ -17,19 +18,21 @@ const full = computed(() => props.month.status === 'full');
 
 <template>
     <PageHeader title="Statements" :small="month.name" :back="monthPath(month.ref)" />
-    <div class="mx-auto max-w-2xl space-y-6">
-        <Band :label="month.span" :mood="full ? 'less' : gone ? 'more' : undefined">
-            <template v-if="full">{{ month.short }} is <span class="text-mood">all in</span>.</template>
-            <template v-else-if="gone"><span class="text-mood">{{ gone }} missing</span> of {{ month.statements.length }}.</template>
-            <template v-else>{{ month.short }} is <span class="text-mood">still open</span>.</template>
-            <template #below>
-                <!-- One bar for each statement this month needs. Only a missing one has the colour, so the eye lands on it. An open month has no bars, because every statement of it is part way. -->
-                <div v-if="full || gone" class="flex gap-1.5" aria-hidden="true">
-                    <i v-for="s in month.statements" :key="s.id" class="h-2.5 flex-1 rounded-full" :class="s.missing || full ? 'bg-mood' : 'bg-ink-foreground/35'" />
-                </div>
-                <p v-if="!full" :class="{ 'mt-4': gone }">{{ month.title }}. {{ month.note }}</p>
-            </template>
-        </Band>
+    <Split>
+        <template #aside>
+            <Band :label="month.span" :mood="full ? 'less' : gone ? 'more' : undefined">
+                <template v-if="full">{{ month.short }} is <span class="text-mood">all in</span>.</template>
+                <template v-else-if="gone"><span class="text-mood">{{ gone }} missing</span> of {{ month.statements.length }}.</template>
+                <template v-else>{{ month.short }} is <span class="text-mood">still open</span>.</template>
+                <template #below>
+                    <!-- One bar for each statement this month needs. Only a missing one has the colour, so the eye lands on it. An open month has no bars, because every statement of it is part way. -->
+                    <div v-if="full || gone" class="flex gap-1.5" aria-hidden="true">
+                        <i v-for="s in month.statements" :key="s.id" class="h-2.5 flex-1 rounded-full" :class="s.missing || full ? 'bg-mood' : 'bg-ink-foreground/35'" />
+                    </div>
+                    <p v-if="!full" :class="{ 'mt-4': gone }">{{ month.title }}. {{ month.note }}</p>
+                </template>
+            </Band>
+        </template>
         <Rows>
             <Row
                 v-for="s in month.statements"
@@ -42,5 +45,5 @@ const full = computed(() => props.month.status === 'full');
             />
             <Row v-if="month.payment" :icon="Ask" look chevron title="A card that is not here" :small="month.payment.text" @press="show({ kind: 'add' })" />
         </Rows>
-    </div>
+    </Split>
 </template>

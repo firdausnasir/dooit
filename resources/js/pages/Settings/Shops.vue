@@ -3,6 +3,7 @@ import Band from '@/components/Band.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import Row from '@/components/Row.vue';
 import Rows from '@/components/Rows.vue';
+import Split from '@/components/Split.vue';
 import { act } from '@/lib/act';
 import { choose } from '@/lib/dialogs';
 import { iconOf } from '@/lib/icons';
@@ -22,16 +23,18 @@ const pick = (s: Shop) =>
 
 <template>
     <PageHeader title="Shop categories" back="/settings" />
-    <div class="mx-auto max-w-2xl space-y-6">
-        <Band label="Your choices">
-            Shops <span class="text-mood">you</span> moved.
-            <template #below>
-                <template v-if="shops.length">Every purchase from a shop here goes to the category you chose.</template>
-                <template v-else>None yet. Press a transaction to change its category, and its shop shows up here.</template>
-            </template>
-        </Band>
+    <Split>
+        <template #aside>
+            <Band label="Your choices">
+                Shops <span class="text-mood">you</span> moved.
+                <template #below>
+                    <template v-if="shops.length">Every purchase from a shop here goes to the category you chose.</template>
+                    <template v-else>None yet. Press a transaction to change its category, and its shop shows up here.</template>
+                </template>
+            </Band>
+        </template>
         <Rows v-if="shops.length">
             <Row v-for="s in shops" :key="s.id" chevron :icon="iconOf(s.category)" :title="s.name" :small="`Usually ${s.usual}`" :value="s.category" @press="pick(s)" />
         </Rows>
-    </div>
+    </Split>
 </template>

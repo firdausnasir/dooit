@@ -9,7 +9,7 @@ const props = defineProps<{
     small?: string | null;
     value?: string;
     icon?: Component;
-    /** One word in coral, for a line that needs a look. */
+    /** One word in pink, for a line that needs a look. */
     flag?: string;
     to?: string;
 }>();

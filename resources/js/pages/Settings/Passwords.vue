@@ -6,6 +6,7 @@ import PageHeader from '@/components/PageHeader.vue';
 import PasswordField from '@/components/PasswordField.vue';
 import Row from '@/components/Row.vue';
 import Rows from '@/components/Rows.vue';
+import Split from '@/components/Split.vue';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
@@ -53,19 +54,19 @@ const remove = (p: Password) =>
 
 <template>
     <PageHeader title="PDF passwords" back="/settings" />
-    <div class="mx-auto max-w-2xl space-y-6">
-        <template v-if="keyMissing">
-            <Band label="Locked statements" mood="more">
+    <Split>
+        <template #aside>
+            <Band v-if="keyMissing" label="Locked statements" mood="more">
                 I lost the <span class="text-mood">key</span>.
                 <template #below>The saved passwords cannot be read, because their key file is missing. Put it back and restart Dooit, or clear them.</template>
             </Band>
-            <Button size="lg" class="w-full" @click="clear">Clear passwords</Button>
-        </template>
-        <template v-else>
-            <Band label="Locked statements">
+            <Band v-else label="Locked statements">
                 Tell me once. I <span class="text-mood">open</span> them myself.
                 <template #below>Each password is sealed with a key that is kept outside the database.</template>
             </Band>
+        </template>
+        <Button v-if="keyMissing" size="lg" class="w-full" @click="clear">Clear passwords</Button>
+        <template v-else>
             <Rows v-if="passwords.length">
                 <Row v-for="p in passwords" :key="p.id" :icon="Lock" :title="p.bank" :small="p.text">
                     <template #end>
@@ -90,5 +91,5 @@ const remove = (p: Password) =>
                 </form>
             </section>
         </template>
-    </div>
+    </Split>
 </template>

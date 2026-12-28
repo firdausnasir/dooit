@@ -14,7 +14,7 @@ const submit = () => form.post('/setup', { onFinish: () => form.reset('password'
     <Head title="Set up" />
     <form novalidate @submit.prevent="submit">
         <p class="eyebrow">First run</p>
-        <h1 tabindex="-1" class="mt-2 font-display text-5xl font-extrabold tracking-tight outline-none sm:text-6xl">Make it <span class="voice font-normal">yours.</span></h1>
+        <h1 tabindex="-1" class="mt-2 text-5xl font-extrabold outline-none sm:text-6xl">Make it <span class="text-muted-foreground">yours.</span></h1>
         <p class="mt-3 text-[17px] leading-relaxed text-muted-foreground">This makes the one account that can open the app.</p>
 
         <div class="mt-8 space-y-4">

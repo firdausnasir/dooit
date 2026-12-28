@@ -32,7 +32,7 @@ function pick(value: string) {
     <AlertDialog v-else-if="dialog?.kind === 'confirm'" :key="turn" v-model:open="isOpen">
         <AlertDialogContent class="rounded-[2rem] border-0 bg-card ring-1 ring-border/70">
             <AlertDialogHeader>
-                <AlertDialogTitle class="font-display text-2xl font-extrabold tracking-tight">{{ dialog.title }}</AlertDialogTitle>
+                <AlertDialogTitle class="text-2xl font-extrabold">{{ dialog.title }}</AlertDialogTitle>
                 <AlertDialogDescription class="text-base">{{ dialog.text }}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

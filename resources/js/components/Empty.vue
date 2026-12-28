@@ -8,7 +8,7 @@ defineProps<{ title?: string; text: string; heading?: boolean }>();
 <template>
     <div class="mx-auto flex max-w-sm animate-rise flex-col items-center gap-4 py-16 text-center">
         <Eyes class="text-6xl" />
-        <component :is="heading ? 'h1' : 'p'" v-if="title" tabindex="-1" class="font-display text-3xl font-extrabold tracking-tight outline-none">{{ title }}</component>
+        <component :is="heading ? 'h1' : 'p'" v-if="title" tabindex="-1" class="text-3xl font-extrabold outline-none">{{ title }}</component>
         <p class="text-base text-balance text-muted-foreground">{{ text }}</p>
         <slot />
     </div>

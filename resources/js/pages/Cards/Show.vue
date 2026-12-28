@@ -5,6 +5,7 @@ import PageHeader from '@/components/PageHeader.vue';
 import PayCard from '@/components/PayCard.vue';
 import Row from '@/components/Row.vue';
 import Rows from '@/components/Rows.vue';
+import Split from '@/components/Split.vue';
 import SwitchRow from '@/components/SwitchRow.vue';
 import { Button } from '@/components/ui/button';
 import { act } from '@/lib/act';
@@ -32,17 +33,19 @@ const remove = (s: Statement) =>
     <PageHeader :title="card.name" :small="card.line" back="/cards">
         <template #action><Button variant="secondary" size="lg" class="h-11 px-5" @click="show({ kind: 'card', card })">Edit</Button></template>
     </PageHeader>
-    <div class="mx-auto max-w-2xl space-y-6">
-        <div class="mx-auto max-w-md" :style="{ viewTransitionName: sharedName('card', card.id) }">
-            <PayCard
-                :name="card.name"
-                :line="card.line"
-                :account="card.kind === 'account'"
-                :resting="!card.inUse"
-                :tag="card.missing ? 'Missing' : card.differs ? 'Check' : null"
-            />
-        </div>
-        <Rows><SwitchRow :title="`I still use this ${card.kind}`" :small="card.text" :on="card.inUse" :change="use" /></Rows>
+    <Split>
+        <template #aside>
+            <div class="max-lg:mx-auto max-lg:max-w-md" :style="{ viewTransitionName: sharedName('card', card.id) }">
+                <PayCard
+                    :name="card.name"
+                    :line="card.line"
+                    :account="card.kind === 'account'"
+                    :resting="!card.inUse"
+                    :tag="card.missing ? 'Missing' : card.differs ? 'Check' : null"
+                />
+            </div>
+            <Rows><SwitchRow :title="`I still use this ${card.kind}`" :small="card.text" :on="card.inUse" :change="use" /></Rows>
+        </template>
         <Rows title="Statements">
             <Row v-for="s in statements" :key="s.id" :title="s.span" :small="s.differs ? 'Total differs from its PDF. Check it by hand' : s.text" :tag="s.differs ? 'Check' : null">
                 <template #end>
@@ -53,5 +56,5 @@ const remove = (s: Statement) =>
             </Row>
             <Row v-if="statements.length < card.statements.length" :title="`Show all ${card.statements.length}`" class="font-semibold text-primary" @press="all = true" />
         </Rows>
-    </div>
+    </Split>
 </template>

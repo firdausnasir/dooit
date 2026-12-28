@@ -101,7 +101,7 @@ watch(open, (now) => {
         <template v-if="list">
             <p v-if="!question || !ask" class="px-1">Everything is answered.</p>
             <div v-else :key="at" class="space-y-4">
-                <h3 class="flex items-center gap-3 px-1 font-display text-xl leading-tight font-bold tracking-tight"><Eyes class="shrink-0 text-2xl" />{{ ask.title }}</h3>
+                <h3 class="flex items-center gap-3 px-1 text-xl leading-tight font-bold"><Eyes class="shrink-0 text-2xl" />{{ ask.title }}</h3>
                 <Rows class="[&>ul]:bg-muted [&>ul]:shadow-none [&>ul]:ring-0">
                     <Row
                         :title="question.kind === 'card' ? 'Card payment' : question.label"
