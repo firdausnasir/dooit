@@ -39,7 +39,7 @@ onUnmounted(() => guard(false));
             @open-auto-focus.prevent="(e: Event) => (e.currentTarget as HTMLElement | null)?.focus()"
         >
             <header class="flex items-center justify-between gap-3 px-5 pt-5 pb-3">
-                <component :is="wide ? DialogTitle : DrawerTitle" class="font-display text-2xl leading-tight font-extrabold tracking-tight">{{ title }}</component>
+                <component :is="wide ? DialogTitle : DrawerTitle" class="text-2xl leading-tight font-extrabold">{{ title }}</component>
                 <Button variant="secondary" size="icon-lg" class="shrink-0 rounded-full" aria-label="Close" @click="open = false"><X class="size-5" aria-hidden="true" /></Button>
             </header>
             <div class="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 pb-4">

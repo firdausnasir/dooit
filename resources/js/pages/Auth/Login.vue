@@ -14,7 +14,7 @@ const submit = () => form.post('/login', { onFinish: () => form.reset('password'
     <Head title="Log in" />
     <form novalidate @submit.prevent="submit">
         <p class="eyebrow">Welcome back</p>
-        <h1 tabindex="-1" class="mt-2 font-display text-5xl font-extrabold tracking-tight outline-none sm:text-6xl">Hi <span class="voice font-normal">again.</span></h1>
+        <h1 tabindex="-1" class="mt-2 text-5xl font-extrabold outline-none sm:text-6xl">Hi <span class="text-muted-foreground">again.</span></h1>
         <p class="mt-3 text-[17px] leading-relaxed text-muted-foreground">Your password opens the months. Dooit looks away while you type it.</p>
 
         <div class="mt-8 space-y-4">
@@ -38,7 +38,7 @@ const submit = () => form.post('/login', { onFinish: () => form.reset('password'
             Open Dooit<ArrowRight class="size-5" aria-hidden="true" />
         </button>
         <p class="mt-5 text-[13px] leading-relaxed text-muted-foreground">
-            Forgot it? Run <code class="rounded bg-muted px-1.5 py-0.5 font-mono text-[12px] text-foreground">password:reset</code> on the server.
+            Forgot it? Run <code class="rounded bg-muted px-1.5 py-0.5 text-[12px] text-foreground">password:reset</code> on the server.
         </p>
     </form>
 </template>

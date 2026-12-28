@@ -50,13 +50,14 @@ const saved = computed(() => {
         >
             <span class="grid h-12 shrink-0 place-items-center rounded-full bg-ink px-3 text-[1.15rem]"><Eyes /></span>
             <span class="flex-1">
-                <span class="block font-display text-lg leading-tight font-bold">Dooit has {{ plural(questions, 'question') }} for you</span>
+                <span class="block text-lg leading-tight font-bold">Dooit has {{ plural(questions, 'question') }} for you</span>
                 <span class="block text-[13px] opacity-75">Your answers change the totals</span>
             </span>
             <ArrowRight class="size-5" aria-hidden="true" />
         </button>
 
-        <div class="grid gap-4 lg:grid-cols-12 lg:gap-6 *:animate-rise">
+        <!-- One column that is as wide as the screen and no wider, whatever is in it. -->
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-6 *:animate-rise">
             <Mosaic :month="month" class="lg:col-span-8" />
             <Wallet :month="month" class="lg:col-span-4" />
         </div>

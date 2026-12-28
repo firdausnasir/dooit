@@ -175,12 +175,10 @@ copying: without it you only log in again.
   `resources/css/app.css`.
 - The look is a stage: a month stands in a dark room with its number as large as the screen
   allows, and the light in the room is lime when the month cost less than the one before it and
-  coral when it cost more. Under it, the month is a mosaic of its groups and a wallet of its
-  cards. The two eyes of the logo watch, and shut while a password is typed. The fonts are
-  [Bricolage Grotesque](https://github.com/ateliertriay/bricolage),
-  [Instrument Serif](https://github.com/Instrument/instrument-serif) and
-  [Geist Mono](https://github.com/vercel/geist-font) (all OFL-1.1), built into the app so
-  that no page asks another host for anything.
+  pink when it cost more. Under it, the month is a mosaic of its groups and a wallet of its
+  cards. The two eyes of the logo watch, and shut while a password is typed. There is one font,
+  [Inter](https://github.com/rsms/inter) (OFL-1.1), for every word and every number. It is built
+  into the app, so that no page asks another host for anything.
 - The login is Laravel's own: one row in `users`, a session, and a "remember" cookie. The
   `owner` package makes sure there is only ever one account.
 - `public/sw.js` keeps the pages on the device and takes shared PDFs on Android. It removes

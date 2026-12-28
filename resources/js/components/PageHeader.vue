@@ -3,7 +3,7 @@ import { Head, router } from '@inertiajs/vue3';
 import { ArrowLeft } from '@lucide/vue';
 import { cameFrom } from '@/lib/trail';
 
-const props = defineProps<{ title: string; small?: string; back?: string; wide?: boolean }>();
+const props = defineProps<{ title: string; small?: string; back?: string }>();
 
 // Back returns to where the list was scrolled to, when the list is the page before this one.
 function goBack() {
@@ -17,7 +17,7 @@ function goBack() {
     <header
         class="sticky top-0 z-20 -mx-4 mb-3 bg-background/80 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl sm:-mx-6 sm:px-6 lg:static lg:mb-6 lg:bg-transparent lg:backdrop-blur-none"
     >
-        <div class="mx-auto flex min-h-16 items-center gap-3" :class="{ 'max-w-2xl': !wide }">
+        <div class="flex min-h-16 items-center gap-3">
             <a
                 v-if="back"
                 :href="back"
@@ -29,7 +29,7 @@ function goBack() {
             </a>
             <div class="min-w-0 flex-1 py-2">
                 <p v-if="small" class="eyebrow truncate">{{ small }}</p>
-                <h1 tabindex="-1" class="truncate font-display text-[1.7rem] leading-tight font-extrabold tracking-tight outline-none lg:text-4xl">
+                <h1 tabindex="-1" class="truncate text-[1.7rem] leading-tight font-extrabold outline-none lg:text-4xl">
                     <slot name="title">{{ title }}</slot>
                 </h1>
             </div>

@@ -3,6 +3,7 @@ import Band from '@/components/Band.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import Row from '@/components/Row.vue';
 import Rows from '@/components/Rows.vue';
+import Split from '@/components/Split.vue';
 import { act } from '@/lib/act';
 import { choose } from '@/lib/dialogs';
 import { ANSWERS } from '@/lib/text';
@@ -23,14 +24,16 @@ const pick = (q: Question) =>
 
 <template>
     <PageHeader title="Transfers" back="/settings" />
-    <div class="mx-auto max-w-2xl space-y-6">
-        <Band label="Your answers">
-            Transfers <span class="text-mood">you</span> explained.
-            <template #below>
-                <template v-if="answers.length">Press one to change what it was.</template>
-                <template v-else>None yet. When a statement has a transfer Dooit cannot place, it asks you once, and the answer is kept here.</template>
-            </template>
-        </Band>
+    <Split>
+        <template #aside>
+            <Band label="Your answers">
+                Transfers <span class="text-mood">you</span> explained.
+                <template #below>
+                    <template v-if="answers.length">Press one to change what it was.</template>
+                    <template v-else>None yet. When a statement has a transfer Dooit cannot place, it asks you once, and the answer is kept here.</template>
+                </template>
+            </Band>
+        </template>
         <Rows v-if="answers.length">
             <Row
                 v-for="q in answers"
@@ -42,5 +45,5 @@ const pick = (q: Question) =>
                 @press="pick(q)"
             />
         </Rows>
-    </div>
+    </Split>
 </template>

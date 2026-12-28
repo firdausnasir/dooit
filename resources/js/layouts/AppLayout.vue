@@ -100,8 +100,9 @@ onUnmounted(() => {
 <template>
     <div class="min-h-dvh">
         <!-- Desktop: a bar of glass that floats over the page. -->
-        <header class="pointer-events-none fixed inset-x-0 top-4 z-30 hidden px-8 lg:block" :style="{ viewTransitionName: 'menu' }">
-            <div class="glass pointer-events-auto mx-auto flex h-16 max-w-7xl items-center gap-2 rounded-full pr-2 pl-6">
+        <!-- Its two ends stand over the two edges of the page under it. -->
+        <header class="pointer-events-none fixed inset-x-0 top-4 z-30 mx-auto hidden w-full max-w-7xl px-8 lg:block" :style="{ viewTransitionName: 'menu' }">
+            <div class="glass pointer-events-auto flex h-16 items-center gap-2 rounded-full pr-2 pl-6">
                 <Logo />
                 <nav aria-label="Dooit" class="ml-6 flex-1">
                     <ul class="flex gap-1">
@@ -183,7 +184,7 @@ onUnmounted(() => {
             <div class="aurora" aria-hidden="true"><i /><i /><i /></div>
             <div>
                 <Eyes class="text-[5.5rem]" />
-                <p class="mt-6 font-display text-4xl font-extrabold tracking-tight sm:text-5xl">Drop them. <span class="voice font-normal text-neon">Dooit will do it.</span></p>
+                <p class="mt-6 text-4xl font-extrabold sm:text-5xl">Drop them. <span class="text-neon">Dooit will do it.</span></p>
             </div>
         </div>
         <Dialogs />

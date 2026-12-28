@@ -9,9 +9,7 @@
         "types:check": "vue-tsc --noEmit"
     },
     "dependencies": {
-        "@fontsource-variable/bricolage-grotesque": "^6.0.1",
-        "@fontsource-variable/geist-mono": "^6.0.1",
-        "@fontsource/instrument-serif": "^6.0.0",
+        "@fontsource-variable/inter": "^6.0.1",
         "@inertiajs/vite": "^3.0.0",
         "@inertiajs/vue3": "^3.0.0",
         "@lucide/vue": "^1.96.0",
