@@ -1,9 +1,11 @@
 .git
 .github
+.agents
 data
 key
-/dist/*
-!/dist/.gitkeep
+storage
+public/build
+public/hot
 **/node_modules
 *.pdf
-!testdata/*.pdf
+!tests/samples/testdata/*.pdf
