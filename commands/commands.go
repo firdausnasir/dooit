@@ -6,6 +6,6 @@ import laravel "go.laravel.com"
 var All = []laravel.Command{
 	&Start{},
 	&Health{},
-	&Parse{},
+	&Metric{},
 	&ResetPassword{},
 }

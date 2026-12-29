@@ -2,29 +2,22 @@
 package routes
 
 import (
-	"time"
-
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
-	"app/handlers/backups"
-	"app/handlers/exports"
+	"app/handlers/bills"
 	"app/handlers/offline"
-	"app/handlers/uploads"
+	"app/handlers/pools"
 )
 
-// API is what is not a screen: files, and what the service worker asks for. All of it
-// is for the owner. A guest gets a 401, which the interface understands.
+// API is what is not a screen: what the service worker asks for, and the line that a
+// form shows while a value is typed. All of it is for the owner. A guest gets a 401,
+// which the interface understands.
 func API(route *routing.Router, _ *config.Config) {
-	route = route.Middleware(auth.Authenticate{})
-	small := route.Limits(web.Limits{Body: 16 << 10})
-	small.Get("/export.csv", exports.Show).Name("exports.show")
-	small.Get("/backup", backups.Show).Name("backups.show")
-	small.Get("/offline", offline.Show).Name("offline.show")
-
-	// A phone away from home can need minutes to send a large file.
-	route.Post("/upload", uploads.Store).Name("uploads.store").
-		Limits(web.Limits{Uploads: 20 << 20, Files: 1}).Timeout(3 * time.Minute)
+	route = route.Middleware(auth.Authenticate{}).Limits(web.Limits{Body: 16 << 10})
+	route.Get("/offline", offline.Show).Name("offline.show")
+	route.Get("/bill-hint", bills.Hint).Name("bills.hint")
+	route.Get("/pool-hint", pools.Hint).Name("pools.hint")
 }

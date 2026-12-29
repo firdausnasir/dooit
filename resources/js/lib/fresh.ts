@@ -2,7 +2,7 @@
 // itself, whenever it comes back to the screen.
 import { router } from '@inertiajs/vue3';
 import { isOpen } from '@/lib/dialogs';
-import { forgetPages, isKeeping } from '@/lib/offline';
+import { canKeep, forgetPages } from '@/lib/offline';
 
 const worker = navigator.serviceWorker; // https and localhost only
 let seen = '';
@@ -37,7 +37,7 @@ async function check() {
     }
     if (offline || (seen && seen !== now.stamp)) router.reload();
     seen = now.stamp;
-    if (await isKeeping()) (await worker?.ready)?.active?.postMessage(now);
+    if (canKeep) (await worker?.ready)?.active?.postMessage(now);
 }
 
 /**

@@ -45,11 +45,9 @@ func GuestOnDisk(t testing.TB, path string, with ...laraveltest.Option) *laravel
 func start(t testing.TB, path string, with []laraveltest.Option) *laraveltest.Client {
 	t.Helper()
 	env := laraveltest.Env(map[string]string{
-		"DOOIT_DB":            path,
-		"DOOIT_KEY":           filepath.Join(t.TempDir(), "sealing", "file"),
-		"DOOIT_ADDR":          ":8787",
-		"DOOIT_CYCLE_DAY":     "",
-		"DOOIT_PDF_PASSWORDS": "",
+		"DOOIT_DB":   path,
+		"DOOIT_KEY":  filepath.Join(t.TempDir(), "sealing", "file"),
+		"DOOIT_ADDR": ":8787",
 	})
 	return laraveltest.New(t, bootstrap.Options(), append([]laraveltest.Option{env}, with...)...)
 }

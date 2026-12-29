@@ -1,20 +1,16 @@
-// Runs before the first drawing, so that the wrong colours never show. "auto" follows the
-// device. The choice is kept in the browser, because a phone and a desktop can want
-// different ones.
+// Runs before the first drawing, so that the wrong colours never show. Light or dark
+// follows the device.
 (() => {
     const root = document.documentElement;
     const device = matchMedia('(prefers-color-scheme: dark)');
     const apply = () => {
-        const choice = localStorage.getItem('theme');
-        const dark = choice ? choice === 'dark' : device.matches;
+        const dark = device.matches;
         root.classList.toggle('dark', dark);
         root.style.colorScheme = dark ? 'dark' : 'light';
         document.querySelector('meta[name=theme-color]').content = dark ? '#05060E' : '#F3F1EA';
     };
     apply();
     device.addEventListener('change', apply);
-    addEventListener('storage', apply); // chosen in another tab
-    addEventListener('theme', apply); // chosen in Settings
 
     // An iPhone has its own setting for the size of text. Web pages do not follow it unless
     // they ask: this font has that size, and 17 is the usual one. Android does it by itself.

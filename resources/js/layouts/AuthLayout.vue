@@ -1,11 +1,11 @@
 <script setup lang="ts">
 // The door. One side is the stage, with the eyes on it: they watch whoever comes, and
 // shut while the password is typed. The other side asks who is there.
+import Alert from '@/components/Alert.vue';
+import Aurora from '@/components/Aurora.vue';
 import Eyes from '@/components/Eyes.vue';
 import Logo from '@/components/Logo.vue';
-import { Toaster } from '@/components/ui/sonner';
-
-const PROMISES = ['Runs on your own server', 'No bank login', 'Checked against the printed total'];
+import Messages from '@/components/Messages.vue';
 
 // The login only travels over https, and a browser makes an exception for localhost.
 // Anywhere else it would be thrown away without a word, so the page says it first.
@@ -19,27 +19,25 @@ const open = !window.isSecureContext;
             data-mood="less"
             aria-label="Dooit"
         >
-            <div class="aurora" aria-hidden="true"><i /><i /><i /></div>
+            <Aurora />
             <Logo plain class="text-[30px]" />
             <div class="animate-rise">
-                <Eyes class="text-[clamp(4.5rem,18vw,9rem)]" />
-                <p class="mt-6 text-[clamp(2.5rem,10vw,5.25rem)] leading-[0.95] font-extrabold tracking-[-0.015em] lg:mt-10">
-                    Where did the <span class="text-neon">duit</span> go?
-                </p>
-                <p class="mt-4 max-w-md text-lg leading-relaxed text-ink-muted lg:mt-6 lg:text-xl">Your statements go in. What each month really cost comes out.</p>
+                <Eyes class="text-[4.5rem] lg:text-[9rem]" />
+                <p class="mt-6 text-[2.75rem] leading-[1.02] font-extrabold lg:mt-10 lg:text-[clamp(3.5rem,5.8vw,5.25rem)]">What is left to <span class="text-neon">pay?</span></p>
             </div>
-            <ul class="eyebrow hidden flex-wrap gap-x-6 gap-y-2 text-ink-muted lg:flex">
-                <li v-for="p in PROMISES" :key="p" class="flex items-center gap-2"><span class="size-1.5 rounded-full bg-neon" aria-hidden="true" />{{ p }}</li>
-            </ul>
+            <span class="hidden lg:block" />
         </section>
         <main class="grid place-items-center px-6 pt-10 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-10 lg:px-14">
             <div class="w-full max-w-sm animate-rise">
-                <p v-if="open" role="alert" class="mb-6 rounded-2xl bg-more/15 px-4 py-3 text-[15px] leading-relaxed ring-1 ring-more/50">
-                    This address is not https, so the browser will not keep your login. Open Dooit over https, or on the machine it runs on.
-                </p>
+                <Alert
+                    v-if="open"
+                    class="mb-6"
+                    strong="This address is not https."
+                    text="The browser will not keep your login. Open Dooit over https, or on the computer that runs it."
+                />
                 <slot />
             </div>
         </main>
-        <Toaster position="bottom-center" :toast-options="{ classes: { toast: 'font-sans! text-base! rounded-2xl!' } }" />
+        <Messages :low="32" />
     </div>
 </template>

@@ -5,7 +5,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /* The colour of the light on the stage. As a registered colour it can fade from one
-   month's verdict to the next. */
+   verdict to the next. */
 @property --mood {
     syntax: '<color>';
     inherits: true;
@@ -24,18 +24,16 @@
 }
 
 /* Colour is kept for what it has to say, in this order:
-   1. Ink and paper. Nearly everything: text, boxes, tiles, cards. More ink means more
-      money, or more weight.
-   2. The light on the stage. The verdict on a month: lime when it cost less than the
-      one before, pink when it cost more, pale blue when there is nothing to say. The
-      three stand a third of the colour wheel from each other (OKLCH hue 120, 0 and
-      240), so each is as far from the other two as a colour can be. Lime is Dooit's
-      own, and the other two follow from it.
-   3. Lime, away from the stage. The one thing to press: adding statements, sending a
-      form, a row that needs an answer. And Dooit's eyes.
-   4. Pink, small. Something needs a look: a statement is missing, a total differs.
-   A group of spending and a card have no colour of their own. Text needs a contrast of
-   4.5:1, shapes with a meaning need 3:1. */
+   1. Ink and paper. Nearly everything: text, boxes, rings, bars.
+   2. The light on the stage. The verdict: lime when nothing is left to pay, pink when
+      something is overdue, pale blue when there is nothing to say. The three stand a
+      third of the colour wheel from each other (OKLCH hue 120, 0 and 240), so each is as
+      far from the other two as a colour can be. Lime is Dooit's own, and the other two
+      follow from it.
+   3. Lime, away from the stage. The one thing to press, and a ring that is ticked. And
+      Dooit's eyes.
+   4. Pink, small. A flag on something that needs a look: overdue, a date that passed.
+   Text needs a contrast of 4.5:1, shapes with a meaning need 3:1. */
 :root {
     --background: #f3f1ea;
     --foreground: #0b0d1c;
@@ -141,26 +139,17 @@
     --color-mood: var(--mood, var(--calm));
 
     --animate-rise: rise 0.6s var(--ease-out) both;
-    --animate-grow: grow 0.8s var(--ease-out) both;
     --animate-fill: fill 0.8s var(--ease-out) both;
     --animate-pop: pop 0.55s var(--ease-spring) both;
     --animate-drift: drift 22s var(--ease-in-out) infinite alternate;
     --animate-blink: blink 5.2s linear infinite;
     --animate-glance: glance 11s var(--ease-in-out) infinite;
-    --animate-scan: scan 1.5s var(--ease-in-out) infinite alternate;
-    --animate-sheen: sheen 1.1s var(--ease-out) 0.35s both;
 }
 
 @keyframes rise {
     from {
         opacity: 0;
         transform: translateY(14px);
-    }
-}
-
-@keyframes grow {
-    from {
-        transform: scaleY(0.02);
     }
 }
 
@@ -214,24 +203,6 @@
     }
 }
 
-@keyframes scan {
-    from {
-        transform: translateY(0);
-    }
-    to {
-        transform: translateY(var(--scan, 3.25rem));
-    }
-}
-
-@keyframes sheen {
-    from {
-        transform: translateX(-130%) skewX(-18deg);
-    }
-    to {
-        transform: translateX(230%) skewX(-18deg);
-    }
-}
-
 @layer base {
     * {
         @apply border-border outline-ring/50;
@@ -240,6 +211,13 @@
     html {
         -webkit-tap-highlight-color: transparent;
         scrollbar-gutter: stable;
+        background: var(--background);
+    }
+
+    /* The place kept for the scroll bar is outside the page, so the shade behind a window
+       cannot reach it. It takes the same colour. */
+    html:has([data-slot$='-overlay'][data-state='open']) {
+        background: color-mix(in srgb, var(--background), black 80%);
     }
 
     body {
@@ -255,7 +233,8 @@
 
     /* Smaller text makes an iPhone zoom in on the field. */
     input,
-    select {
+    select,
+    textarea {
         font-size: 16px;
     }
 
@@ -295,22 +274,11 @@
         @apply text-[15px] font-medium tabular-nums;
     }
 
-    /* Dooit talking: a month's name, or its one sentence at the top of a page. */
-    .voice {
-        @apply font-semibold;
-        letter-spacing: -0.02em;
-    }
-
-    /* The dots that lead from a name to its amount. */
-    .leader {
-        @apply min-w-4 flex-1 self-end border-b border-dotted border-quiet/60;
-        margin-bottom: 0.38em;
-    }
-
     /* The stage: a dark room. What it holds decides the colour of its light. */
     .stage {
         @apply relative isolate overflow-hidden bg-ink text-ink-foreground;
         --mood: var(--calm);
+        --ring: var(--ink-foreground);
         transition: --mood 0.9s var(--ease-out);
     }
 
@@ -366,19 +334,18 @@
         mask-image: radial-gradient(120% 90% at 85% 0%, #000 0%, transparent 72%);
     }
 
-    /* Glass over the stage: the menu, and what floats. */
+    /* The menu. Solid ink, so that no row shows through it. */
     .glass {
-        background: color-mix(in oklab, var(--ink) 86%, transparent);
+        background: var(--ink);
         color: var(--ink-foreground);
-        backdrop-filter: blur(22px) saturate(1.6);
-        -webkit-backdrop-filter: blur(22px) saturate(1.6);
+        --ring: var(--ink-foreground);
         box-shadow:
             inset 0 0 0 1px rgb(255 255 255 / 0.1),
             inset 0 1px 0 rgb(255 255 255 / 0.12),
             0 18px 40px -18px rgb(3 4 12 / 0.55);
     }
 
-    /* A chip of glass inside the stage. */
+    /* A quiet button inside the stage. */
     .frost {
         background: rgb(255 255 255 / 0.08);
         box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
@@ -403,68 +370,14 @@
         transform: scale(0.97);
     }
 
-    /* Stripes mean "not complete": there is more to come. */
-    .hatched {
-        background-image: repeating-linear-gradient(-45deg, currentColor 0 2px, transparent 2px 6px);
-    }
-
-    /* A tile of the mosaic. --tone is how much ink it has, and a deep one has light text. */
-    .tile {
-        background: color-mix(in oklab, var(--foreground) calc(var(--tone, 10) * 1%), var(--card));
-        color: var(--foreground);
-    }
-
-    .tile[data-deep] {
-        color: var(--card);
-    }
-
     /* One word in pink: this needs a look. */
     .flag {
         @apply rounded-full bg-more px-2 py-0.5 text-[10px] font-bold tracking-[0.06em] text-ink uppercase;
     }
 
-    /* A card as the plastic it is. Every card is the same ink. */
-    .plastic {
-        @apply relative isolate overflow-hidden;
-        color: var(--ink-foreground);
-        background: linear-gradient(135deg, var(--ink-raised), var(--ink));
-        box-shadow:
-            inset 0 0 0 1px rgb(255 255 255 / 0.14),
-            inset 0 1px 0 rgb(255 255 255 / 0.22),
-            0 18px 30px -24px rgb(3 4 12 / 0.7);
-    }
-
-    /* The print on the plastic: rings, the way a bank decorates a card. */
-    .plastic::before {
-        content: '';
-        position: absolute;
-        z-index: -1;
-        width: 130%;
-        aspect-ratio: 1;
-        right: -62%;
-        top: -70%;
-        border-radius: 50%;
-        background: repeating-radial-gradient(circle, transparent 0 17px, rgb(255 255 255 / 0.1) 17px 18px);
-    }
-
-    /* Light that crosses a card once, as it comes on the screen. */
-    .sheen::after {
-        content: '';
-        position: absolute;
-        inset: 0 auto 0 0;
-        width: 34%;
-        background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.32), transparent);
-        animation: var(--animate-sheen);
-        pointer-events: none;
-    }
-
-    /* No scrollbar on a strip that is moved by hand. */
-    .no-bar {
-        scrollbar-width: none;
-    }
-
-    .no-bar::-webkit-scrollbar {
-        display: none;
+    /* A message fills its place, see Messages.vue. On a phone the part itself sees to that. */
+    [data-sonner-toast] {
+        width: var(--width);
     }
 }
 
@@ -493,8 +406,8 @@
     display: none;
 }
 
-/* One page gives way to the next. What both have, such as a tile and the page it opens,
-   moves from its old place to its new one. */
+/* One page gives way to the next. What both have, the stage, moves from its old place to
+   its new one. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
     animation-duration: 0.28s;

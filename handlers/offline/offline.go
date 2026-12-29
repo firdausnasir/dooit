@@ -10,34 +10,25 @@ import (
 	"app/services"
 )
 
-// lists is how many months have their transactions kept without being opened first.
-const lists = 3
-
 // Show names every page worth keeping. The stamp changes when their content does, and
-// the version when the interface does.
+// the version when the interface does. The forms are left out: nothing can be changed
+// without the server.
 func Show(r *web.Request) *web.Response {
-	book := services.From(r).Ledger
+	book := services.From(r).Book
 	stamp, err := book.Stamp(r)
 	if err != nil {
 		return web.Fail(err)
 	}
-	v, err := book.State(r)
+	s, err := book.State(r)
 	if err != nil {
 		return web.Fail(err)
 	}
-	pages := []string{"/", "/cards", "/settings", "/settings/passwords", "/settings/shops", "/settings/transfers"}
-	for i, m := range v.Months {
-		month := "/months/" + m.Ref
-		pages = append(pages, month, month+"/statements")
-		if m.Compare != nil {
-			pages = append(pages, month+"/compare")
-		}
-		if i < lists {
-			pages = append(pages, month+"/all")
-		}
+	pages := []string{"/", "/bills", "/pools", "/settings"}
+	for _, b := range s.Bills {
+		pages = append(pages, "/bills/"+strconv.FormatInt(b.ID, 10))
 	}
-	for _, c := range v.Cards {
-		pages = append(pages, "/cards/"+strconv.FormatInt(c.ID, 10))
+	for _, p := range s.Pools {
+		pages = append(pages, "/pools/"+strconv.FormatInt(p.ID, 10))
 	}
 	version, _ := vite.From(r).ManifestHash()
 	return web.JSON(map[string]any{"stamp": stamp, "version": version, "pages": pages})

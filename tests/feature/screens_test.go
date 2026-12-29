@@ -2,7 +2,6 @@ package feature_test
 
 import (
 	"net/http"
-	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -10,80 +9,50 @@ import (
 
 	"go.laravel.com/laraveltest"
 
-	"app/ledger"
-	"app/statement"
 	"app/tests"
 )
 
-// Every screen opens, with a full ledger and with an empty one.
+// Every screen opens, with nothing in it and with one of each.
 func TestScreens(t *testing.T) {
-	client := at(t, "2027-01-20")
-	client.Get("/").AssertOK().AssertInertia("Months/Index").AssertPropMissing("month").AssertPropCount("questions", 0)
-	client.Get("/cards").AssertOK().AssertInertia("Cards/Index").AssertPropCount("cards", 0)
-	client.Get("/settings/shops").AssertOK().AssertInertia("Settings/Shops")
-	client.Get("/settings/transfers").AssertOK().AssertInertia("Settings/Transfers")
+	client := at(t, today)
+	client.Get("/bills").AssertOK().AssertInertia("Bills/Index").AssertPropCount("list.next", 0).AssertProp("list.hero.kind", "none")
+	client.Get("/bills/create").AssertOK().AssertInertia("Bills/Form").AssertProp("form.saved", "").AssertProp("form.dueMin", "2024-12-29").AssertPropCount("form.repeats", 25)
+	client.Get("/pools").AssertOK().AssertInertia("Pools/Index").AssertPropCount("list.ask", 0).AssertProp("list.total", nil)
+	client.Get("/pools/create").AssertOK().AssertInertia("Pools/Form").AssertProp("form.id", nil).AssertProp("form.today", today)
 
-	add(t, client, "1111", "2026-11-01", "2026-11-30", bought(t, "2026-11-10", "GROCER", 10000))
-	add(t, client, "1111", "2026-12-01", "2026-12-31", bought(t, "2026-12-10", "GROCER", 7000),
-		statement.Row{Date: tests.On(t, "2026-12-12"), Description: "PAYMENT RECEIVED", Cents: 10000, Direction: statement.MoneyIn})
-	// Home is the newest month on the page of every month, so nothing but the numbers
-	// changes on the way from one to the other.
-	client.Get("/").AssertInertia("Months/Show").AssertProp("month.ref", "2026-12").AssertProp("months.1.total", "100.00").AssertPropMissing("months.0.cards").
-		AssertProp("newTotal", "December 2026 is 70.00")
-	client.Get("/months/2026-12").AssertOK().AssertInertia("Months/Show").AssertProp("month.before", "2026-11").AssertProp("month.after", "").
-		AssertProp("month.cards.0.line", "Card 1111").
-		// The reel on a month leads to every other month, so it gets their totals too.
-		AssertPropCount("months", 2).AssertProp("months.1.total", "100.00").AssertPropMissing("months.0.cards").
-		// Under the reel: the year of this month, and a usual month.
-		AssertProp("year.year", "2026").AssertProp("year.total", "170.00").AssertProp("usual.average", "85.00").AssertProp("usual.full", 2)
-	client.Get("/months/2026-12/statements").AssertOK().AssertInertia("Months/Statements").AssertProp("month.statements.0.name", "X").AssertPropMissing("months")
-	client.Get("/months/2026-12/compare").AssertOK().AssertInertia("Months/Compare").AssertProp("month.compare.diff", "30.00 less")
-	client.Get("/months/2026-11/compare").AssertNotFound().AssertInertia("Error") // there is no month before it
-	client.Get("/cards").AssertProp("cards.0.name", "X").AssertPropCount("cards.0.statements", 0)
-	client.Get("/cards/1").AssertOK().AssertInertia("Cards/Show").AssertPropCount("card.statements", 2)
-
-	shop := list(client, "/months/2026-12/all").Rows[0]
-	client.Get("/months/2026-12/category/"+url.PathEscape(shop.Group)).AssertOK().AssertProp("list.total", "70.00").AssertProp("category", shop.Group)
-
-	// What is not counted is only sent when it is asked for.
-	page := client.Get("/months/2026-12/all").AssertPropMissing("left").AssertProp("list.out", 1)
-	left := page.ReloadOnly("left").AssertPropMissing("list").Prop[ledger.TransactionsView]("left")
-	if len(left.Rows) != 1 || left.Rows[0].Group != "" || left.Rows[0].Amount != "100.00" {
-		t.Errorf("not counted = %+v", left)
+	bill, pool := addBill(t, client, "Water", "2026-12-08", nil), holiday(t, client)
+	for path, page := range map[string]string{
+		"/": "Home/Index", "/bills": "Bills/Index", billPath(bill): "Bills/Show", billPath(bill) + "/edit": "Bills/Form",
+		"/pools": "Pools/Index", poolPath(pool): "Pools/Show", poolPath(pool) + "/edit": "Pools/Form", "/settings": "Settings/Index",
+	} {
+		client.Get(path).AssertOK().AssertInertia(page).AssertPropMissing("questions").AssertPropMissing("newTotal")
 	}
-}
-
-// A card goes with its last statement. Its screen is gone then, so the list shows.
-func TestDeletingTheLastStatement(t *testing.T) {
-	client := at(t, "2027-01-20")
-	add(t, client, "1111", "2026-11-01", "2026-11-30", bought(t, "2026-11-10", "GROCER", 10000))
-	add(t, client, "1111", "2026-12-01", "2026-12-31", bought(t, "2026-12-10", "GROCER", 7000))
-	from := client.From("/cards/1")
-	from.Delete("/statements/1?card=1").AssertOK().AssertInertia("Cards/Show").AssertFlash("toast", "Deleted. December 2026 is 70.00")
-	from.Delete("/statements/2?card=1").AssertOK().AssertInertia("Cards/Index").AssertFlash("toast", "Deleted. Saved")
+	// The list stands beside a bill and a pool on a desktop.
+	client.Get(billPath(bill)).AssertProp("list.overdue.0.name", "Water")
+	client.Get(poolPath(pool)).AssertProp("list.ask.0.name", "Holiday")
 }
 
 // A message is shown once.
 func TestMessages(t *testing.T) {
-	client := at(t, "2027-01-20")
-	change(client, http.MethodPut, "/settings/cycle", fields{"day": 9}).AssertFlash("toast", "Saved")
-	client.Get("/settings").AssertFlashMissing("toast").AssertProp("cycleDay", 9)
-	refused(t, client, http.MethodPut, "/settings/cycle", fields{"day": 32}, "The day must be from 1 to 31")
-	client.Get("/settings").AssertPropMissing("errors.problem")
+	client := at(t, today)
+	send(client, "/settings", http.MethodPut, "/settings/cycle", fields{"day": 9}).AssertFlash("toast.strong", "Your cycle")
+	client.Get("/settings").AssertFlashMissing("toast").AssertProp("cycle.day", 9)
+	refused(t, client, http.MethodPut, "/settings/cycle", fields{"day": 32}, "day")
+	client.Get("/settings").AssertPropMissing("errors.day")
 }
 
 // The service worker keeps these pages, and asks for them again when the stamp changes.
 func TestOfflinePages(t *testing.T) {
-	client := at(t, "2027-01-20")
-	add(t, client, "1111", "2026-12-01", "2026-12-31", bought(t, "2026-12-10", "GROCER", 7000))
+	client := at(t, today)
+	bill, pool := addBill(t, client, "Water", "2026-12-08", nil), holiday(t, client)
 	type answer struct {
 		Stamp string   `json:"stamp"`
 		Pages []string `json:"pages"`
 	}
 	read := func() answer { return client.Get("/api/offline").AssertOK().JSON[answer]() }
 	first := read()
-	if first.Stamp == "" || !slices.Contains(first.Pages, "/months/2026-12/all") {
-		t.Fatalf("offline = %+v", first)
+	if want := []string{"/", "/bills", "/pools", "/settings", billPath(bill), poolPath(pool)}; first.Stamp == "" || !slices.Equal(first.Pages, want) {
+		t.Fatalf("offline = %+v, want %q", first, want)
 	}
 	for _, path := range first.Pages {
 		client.Get(path).AssertOK()
@@ -91,9 +60,14 @@ func TestOfflinePages(t *testing.T) {
 	if again := read(); again.Stamp != first.Stamp {
 		t.Errorf("the stamp went from %s to %s although nothing changed", first.Stamp, again.Stamp)
 	}
-	setCycle(t, client, 9)
-	if after := read(); after.Stamp == first.Stamp {
+	tick(t, client, bill, "2026-12-08")
+	after := read()
+	if after.Stamp == first.Stamp {
 		t.Error("the stamp is the same after a change")
+	}
+	travel(t, client, "2026-12-30")
+	if read().Stamp == after.Stamp {
+		t.Error("the stamp is the same on a new day")
 	}
 }
 

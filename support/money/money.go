@@ -1,66 +1,79 @@
-// Package money does exact arithmetic on amounts.
+// Package money does exact arithmetic on amounts. They are integer cents next to a
+// currency code, read from the text that was typed, and never a float.
 package money
 
 import (
+	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 )
-
-// Amounts are stored as exact Decimal text ("1234.50") plus a currency code.
-// Arithmetic happens in integer cents parsed from that text, never in floats.
 
 // Currency is the code of every amount in the app.
 const Currency = "MYR"
 
-// Parse reads an exact amount such as "1,234.50" as cents.
-func Parse(s string) (int64, error) {
-	clean := strings.ReplaceAll(strings.TrimSpace(s), ",", "")
-	negative := strings.HasPrefix(clean, "-")
-	clean = strings.TrimPrefix(clean, "-")
-	whole, frac, ok := strings.Cut(clean, ".")
-	if !ok || len(frac) != 2 || len(whole) > 13 {
-		return 0, fmt.Errorf("invalid amount %q", s)
+// Max is the largest amount that can be typed.
+const Max int64 = 99_999_999_99
+
+// What the owner reads next to an amount that is refused.
+var (
+	errLarge    = errors.New("99,999,999.99 at most.")
+	errDecimals = errors.New("Two decimals at most, like 12.35.")
+	errMinus    = errors.New("An amount cannot have a minus.")
+	errNumber   = errors.New("Only numbers, like 12.35.")
+	errComma    = errors.New("Use a dot for the cents, like 12.35.")
+)
+
+// ParseTyped reads an amount as a person types it, such as "1,250.5", as cents. A
+// comma only counts in front of three digits, so "12,5" is refused and never 125.
+func ParseTyped(text string) (int64, error) {
+	text = strings.TrimSpace(text)
+	if strings.ContainsAny(text, "-\u2212") {
+		return 0, errMinus
 	}
-	var cents int64
-	for _, r := range whole + frac {
-		if r < '0' || r > '9' {
-			return 0, fmt.Errorf("invalid amount %q", s)
-		}
-		cents = cents*10 + int64(r-'0')
+	if strings.Trim(text, "0123456789.,") != "" || strings.Count(text, ".") > 1 || !strings.ContainsAny(text, "0123456789") {
+		return 0, errNumber
 	}
-	if negative {
-		cents = -cents
+	whole, decimals, _ := strings.Cut(text, ".")
+	if strings.Contains(decimals, ",") || !grouped(whole) {
+		return 0, errComma
 	}
-	return cents, nil
+	if len(decimals) > 2 {
+		return 0, errDecimals
+	}
+	digits := strings.TrimLeft(strings.ReplaceAll(whole, ",", ""), "0")
+	if len(digits) > 8 {
+		return 0, errLarge
+	}
+	return strconv.ParseInt("0"+digits+(decimals + "00")[:2], 10, 64)
 }
 
-// Decimal writes cents as exact decimal text: 123456 -> "1234.56".
-func Decimal(cents int64) string {
+// grouped tells whether every comma stands in front of three digits.
+func grouped(whole string) bool {
+	groups := strings.Split(whole, ",")
+	if len(groups) == 1 {
+		return true
+	}
+	if len(groups[0]) < 1 || len(groups[0]) > 3 {
+		return false
+	}
+	for _, group := range groups[1:] {
+		if len(group) != 3 {
+			return false
+		}
+	}
+	return true
+}
+
+// Display writes cents with thousands separators: 123456 -> "1,234.56".
+func Display(cents int64) string {
 	sign := ""
 	if cents < 0 {
 		sign, cents = "-", -cents
 	}
-	return fmt.Sprintf("%s%d.%02d", sign, cents/100, cents%100)
-}
-
-// Display formats cents with thousands separators: 123456 -> "1,234.56".
-func Display(cents int64) string {
-	text := Decimal(cents)
-	sign := ""
-	if text[0] == '-' {
-		sign, text = "-", text[1:]
-	}
-	whole, frac, _ := strings.Cut(text, ".")
+	whole := strconv.FormatInt(cents/100, 10)
 	for i := len(whole) - 3; i > 0; i -= 3 {
 		whole = whole[:i] + "," + whole[i:]
 	}
-	return sign + whole + "." + frac
-}
-
-// Abs is the size of an amount without its sign.
-func Abs(n int64) int64 {
-	if n < 0 {
-		return -n
-	}
-	return n
+	return fmt.Sprintf("%s%s.%02d", sign, whole, cents%100)
 }

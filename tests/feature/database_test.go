@@ -2,138 +2,228 @@ package feature_test
 
 import (
 	"bytes"
-	"encoding/csv"
 	"fmt"
+	"net/http"
 	"os"
 	"path/filepath"
 	"testing"
 
+	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 
+	"app/bootstrap"
 	"app/commands"
-	"app/settings"
-	"app/support/money"
+	"app/database/migrations"
+	"app/owner"
 	"app/tests"
-	"app/tests/samples"
 )
 
-// The Spent column adds up to the same totals as the app, month by month.
-func TestCSVAddsUp(t *testing.T) {
-	client := at(t, "2027-01-20")
-	setCycle(t, client, 25)
-	for _, name := range []string{"account", "card", "two_cards"} {
-		save(t, client, name, parse(t, client, name))
+// marks are invented lines, as the earlier version kept them. The last one was deleted
+// before the update: SQLite leaves such a line in the file, on a page that is free.
+var marks = []string{"KEDAI-CONTOH-ALPHA", "contoh-fail-beta", "Kad Contoh Gamma", "sealed-contoh-delta", removed}
+
+const removed = "KEDAI-CONTOH-EPSILON"
+
+// server is the two folders of a real server: one with the data, and one apart from it.
+type server struct{ path, sealed string }
+
+func newServer(t *testing.T) server {
+	t.Helper()
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, "data"), 0o700); err != nil {
+		t.Fatal(err)
 	}
-	res := client.Get("/api/export.csv").AssertOK().AssertDownload("dooit-2027-01-20.csv").AssertHeader("Content-Type", "text/csv; charset=utf-8")
-	text, marked := bytes.CutPrefix([]byte(res.Body), []byte("\ufeff"))
-	lines, err := csv.NewReader(bytes.NewReader(text)).ReadAll()
-	if err != nil || !marked {
-		t.Fatalf("marked %v, %v", marked, err)
-	}
-	client.AssertDatabaseCount("transactions", len(lines)-1)
-	spent := map[string]int64{}
-	for _, r := range lines[1:] {
-		cents, err := money.Parse(r[8])
-		if err != nil || r[9] != money.Currency {
-			t.Fatalf("row %q: %v", r, err)
-		}
-		spent[r[1]] += cents
-	}
-	for _, m := range state(t, client).Months {
-		if spent[m.Ref] != cents(t, m.Total) {
-			t.Errorf("%s: the file has %d, the app %s", m.Ref, spent[m.Ref], m.Total)
-		}
-	}
+	return server{filepath.Join(dir, "data", "dooit.db"), filepath.Join(dir, "sealed", "file")}
 }
 
-func onDisk(t *testing.T, path string) *laraveltest.Client {
+func (s server) env() laraveltest.Option {
+	return laraveltest.Env(map[string]string{"DOOIT_DB": s.path, "DOOIT_KEY": s.sealed, "APP_KEY": "", "SESSION_DRIVER": "", "DOOIT_ADDR": ":8787"})
+}
+
+// before starts the app as it was before this version: with the first two migrations.
+func (s server) before(t *testing.T) *laraveltest.Client {
 	t.Helper()
-	client := tests.OnDisk(t, path)
+	options := bootstrap.Options()
+	options.Migrations = migrations.All[:2]
+	client := laraveltest.New(t, options, s.env())
 	client.Command("migrate --force").AssertSuccessful()
-	client.TravelTo(tests.On(t, "2027-01-20"))
 	return client
 }
 
-// A backup opens as a database with the same totals, and leaves no copy behind.
-func TestBackup(t *testing.T) {
-	temp := t.TempDir()
-	client := onDisk(t, filepath.Join(t.TempDir(), "first.db"))
-	save(t, client, "a", parse(t, client, "account"))
-	t.Setenv("TMPDIR", temp)
-	res := client.Get("/api/backup").AssertOK().AssertDownload("dooit-2027-01-20.db").AssertHeader("Content-Type", "application/vnd.sqlite3")
-	if left, err := os.ReadDir(temp); err != nil || len(left) != 0 {
-		t.Errorf("%d files left in the temporary folder, %v", len(left), err)
-	}
-	path := filepath.Join(t.TempDir(), "copy.db")
-	if err := os.WriteFile(path, []byte(res.Body), 0o600); err != nil {
+// start does what "dooit start" does before it serves.
+func (s server) start(t *testing.T) *laraveltest.Client {
+	t.Helper()
+	client := tests.GuestOnDisk(t, s.path, s.env())
+	client.Command("migrate --force").AssertSuccessful()
+	if err := commands.Clean(client.Context()); err != nil {
 		t.Fatal(err)
 	}
-	want, got := state(t, client), state(t, onDisk(t, path))
-	if len(got.Months) == 0 || fmt.Sprint(got.Months) != fmt.Sprint(want.Months) {
-		t.Errorf("the backup has %+v, want %+v", got.Months, want.Months)
-	}
+	return client
 }
 
-// Databases from before the app used Laravel have the same tables, at version 2. They
-// have no owner yet.
-func TestEarlierDatabases(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "old.db")
-	run := func(client *laraveltest.Client, sql string) {
-		t.Helper()
-		if _, err := db.Exec(client.Context(), sql); err != nil {
+// text is everything that can be read from the database file, and from what SQLite
+// keeps next to it.
+func (s server) text(t *testing.T) []byte {
+	t.Helper()
+	var all []byte
+	for _, name := range []string{s.path, s.path + "-wal"} {
+		text, err := os.ReadFile(name)
+		if err != nil && !os.IsNotExist(err) {
 			t.Fatal(err)
 		}
+		all = append(all, text...)
 	}
-	client := onDisk(t, path)
-	save(t, client, "a", parse(t, client, "account"))
-	want := state(t, client)
-	run(client, "DROP TABLE migrations")
-	run(client, "DROP TABLE users")
-
-	client = onDisk(t, path)
-	if got := state(t, client); len(got.Months) == 0 || fmt.Sprint(got.Months) != fmt.Sprint(want.Months) {
-		t.Errorf("months = %+v, want %+v", got.Months, want.Months)
-	}
-
-	run(client, "DROP TABLE migrations")
-	run(client, "DROP TABLE users")
-	run(client, "PRAGMA user_version = 1")
-	tests.OnDisk(t, path).Command("migrate --force").AssertFailed()
+	return all
 }
 
-// The environment sets the cycle day and passwords once. Settings has them after that.
-func TestFirstStart(t *testing.T) {
-	first := laraveltest.Env(map[string]string{"DOOIT_CYCLE_DAY": "25", "DOOIT_PDF_PASSWORDS": "one,two"})
-	client := at(t, "2027-01-20", first)
+func (s server) expectClean(t *testing.T) {
+	t.Helper()
+	text := s.text(t)
+	for _, mark := range marks {
+		if bytes.Contains(text, []byte(mark)) {
+			t.Errorf("the file still has %q", mark)
+		}
+	}
+}
+
+func run(t *testing.T, client *laraveltest.Client, sql string) {
+	t.Helper()
+	if _, err := db.Exec(client.Context(), sql); err != nil {
+		t.Fatalf("%s: %v", sql, err)
+	}
+}
+
+func fill(t *testing.T, client *laraveltest.Client) {
+	t.Helper()
+	run(t, client, `INSERT INTO accounts (id, bank, type, last4, name) VALUES (1, 'X', 'credit', '0001', 'Kad Contoh Gamma')`)
+	run(t, client, `INSERT INTO statements VALUES (1, 1, 'contoh-fail-beta.pdf', 'abc', '2026-11-01', '2026-11-30', 1, '2026-12-01')`)
+	for i := range 400 {
+		name := marks[0]
+		if i >= 200 {
+			name = removed
+		}
+		run(t, client, fmt.Sprintf(`INSERT INTO transactions VALUES (%d, 1, 1, '2026-11-02', '%s %d', '12.50', 'MYR', 'debit', 0)`, i+1, name, i))
+	}
+	run(t, client, `INSERT INTO passwords VALUES (1, 'X', 'sealed-contoh-delta', '2026-12-01')`)
+	run(t, client, `INSERT INTO settings VALUES ('cycle_day', '9')`)
+	run(t, client, `INSERT INTO answers VALUES ('KEDAI-CONTOH-ALPHA', 'spent')`)
+	run(t, client, `DELETE FROM transactions WHERE id > 200`)
+}
+
+func expectTables(t *testing.T, client *laraveltest.Client) {
+	t.Helper()
+	has := func(name string) bool {
+		n, err := db.SelectOne[int](client.Context(), `SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = ?`, name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return n == 1
+	}
+	for _, name := range []string{"users", "settings", "bills", "dues", "pools", "pool_entries", "pool_skips", "pool_plans"} {
+		if !has(name) {
+			t.Fatalf("there is no table %s", name)
+		}
+		if name != "users" && name != "settings" {
+			client.AssertDatabaseEmpty(name)
+		}
+	}
+	for _, name := range []string{"accounts", "statements", "transactions", "answers", "passwords", "sessions"} {
+		if has(name) {
+			t.Errorf("the table %s is there", name)
+		}
+	}
+	client.AssertDatabaseCount("settings", 2).AssertDatabaseHas("settings", db.Values{"key": "started"}).AssertDatabaseHas("settings", db.Values{"key": "cleaned"})
+}
+
+func userRow(t *testing.T, client *laraveltest.Client) string {
+	t.Helper()
+	row, err := db.SelectOne[string](client.Context(), `SELECT quote(id) || quote(name) || quote(password) || quote(remember_token) || quote(created_at) || quote(updated_at) FROM users`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return row
+}
+
+func TestUpdateOfAnEmptyFolder(t *testing.T) {
+	client := newServer(t).start(t)
+	expectTables(t, client)
+	client.AssertDatabaseEmpty("users")
+	client.WithoutRedirects().Get("/").AssertRedirect("/setup")
+}
+
+// The update drops what the earlier version kept, and the owner stays logged in.
+func TestUpdate(t *testing.T) {
+	s := newServer(t)
+	old := s.before(t)
+	if _, err := owner.Create(old.Context(), "Aina Tester", secret); err != nil {
+		t.Fatal(err)
+	}
+	fill(t, old)
+	name := config.From(old.Context()).Session.Cookie
+	logIn(old.WithoutRedirects(), secret, false).AssertAuthenticated()
+	cookie, _ := old.Cookie(name)
+	user := userRow(t, old)
+	for _, mark := range marks {
+		if !bytes.Contains(s.text(t), []byte(mark)) {
+			t.Fatalf("%q was never in the file, so this proves nothing", mark)
+		}
+	}
+
+	client := s.start(t)
+	expectTables(t, client)
+	s.expectClean(t)
+	if userRow(t, client) != user {
+		t.Error("the row of the owner has changed")
+	}
+	client.WithoutRedirects().Get("/setup").AssertRedirect("/login")
+	device := client.NewBrowser()
+	device.SetCookie(name, cookie)
+	device.Get("/").AssertOK().AssertInertia("Home/First").AssertProp("auth.user.name", "Aina Tester").AssertProp("cycle.day", 1)
+	logIn(client.NewBrowser().WithoutRedirects(), secret, false).AssertRedirect("/").AssertAuthenticated()
+}
+
+// Databases from before the app used Laravel have the old tables at version 2, no list
+// of migrations and no owner. An older one is refused, and stays as it is.
+func TestUpdateFromBeforeLaravel(t *testing.T) {
+	made := func() (server, *laraveltest.Client) {
+		s := newServer(t)
+		old := s.before(t)
+		fill(t, old)
+		run(t, old, "DROP TABLE migrations")
+		run(t, old, "DROP TABLE users")
+		return s, old
+	}
+	s, _ := made()
+	client := s.start(t)
+	expectTables(t, client)
+	s.expectClean(t)
+	client.AssertDatabaseEmpty("users")
+
+	s, old := made()
+	run(t, old, "PRAGMA user_version = 1")
+	tests.GuestOnDisk(t, s.path, s.env()).Command("migrate --force").AssertFailed()
+	old.AssertDatabaseCount("statements", 1)
+}
+
+// The reset happens once. Starting again never takes anything away.
+func TestStartAgain(t *testing.T) {
+	s := newServer(t)
+	client := s.start(t).ActingAs(&tests.Owner)
+	travel(t, client, today)
+	tick(t, client, addBill(t, client, "Water", "2026-12-08", nil), "2026-12-08")
+	pool := holiday(t, client)
+	put(t, client, pool, "60", true)
+	saved(t, client, http.MethodPut, "/settings/cycle", fields{"day": 25})
+	want := rows(t, client)
 	for range 2 {
-		if err := commands.FirstStart(client.Context()); err != nil {
-			t.Fatal(err)
+		again := s.start(t).ActingAs(&tests.Owner)
+		travel(t, again, today)
+		if got := rows(t, again); got != want {
+			t.Fatalf("after another start:\n%s\nwant\n%s", got, want)
 		}
-		client.AssertDatabaseCount("passwords", 2)
+		if h := home(again); h.Hero.Count != 1 || h.Cycle.Day != 25 || poolPage(again, pool).Row.Balance != "560.00" {
+			t.Errorf("home = %+v", h)
+		}
 	}
-	if v := state(t, client); v.CycleDay != 25 {
-		t.Errorf("cycle day = %d", v.CycleDay)
-	}
-	client.AssertDatabaseHas("settings", db.Values{"key": settings.Started, "value": "2027-01-20T04:00:00Z"})
-	setCycle(t, client, 3)
-	if err := commands.FirstStart(client.Context()); err != nil || state(t, client).CycleDay != 3 {
-		t.Errorf("a second start changed the cycle day, %v", err)
-	}
-
-	wrong := at(t, "2027-01-20", laraveltest.Env(map[string]string{"DOOIT_CYCLE_DAY": "40"}))
-	if err := commands.FirstStart(wrong.Context()); err == nil || err.Error() != "DOOIT_CYCLE_DAY: The day must be from 1 to 31" {
-		t.Errorf("err = %v", err)
-	}
-}
-
-func TestParseCommand(t *testing.T) {
-	client := tests.New(t)
-	path := filepath.Join(t.TempDir(), "a.pdf")
-	if err := os.WriteFile(path, samples.Locked(), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	client.Command("parse " + path).AssertFailed()
-	client.Command("parse --password secret " + path).AssertSuccessful().AssertOutputContains("CIMB")
-	client.Command("parse -text -password secret " + path).AssertSuccessful().AssertOutputContains("CIMB BANK")
 }

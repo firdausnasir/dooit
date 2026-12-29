@@ -1,8 +1,5 @@
 <script setup lang="ts">
-import AddDialog from '@/components/AddDialog.vue';
-import EditCard from '@/components/EditCard.vue';
-import Modal from '@/components/Modal.vue';
-import Options from '@/components/Options.vue';
+// Every window of the app. lib/dialogs.ts says which one is open.
 import {
     AlertDialog,
     AlertDialogAction,
@@ -14,30 +11,40 @@ import {
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { buttonVariants } from '@/components/ui/button';
-import { close, dialog, isOpen, turn } from '@/lib/dialogs';
+import ChangeAmount from '@/components/windows/ChangeAmount.vue';
+import ChangePassword from '@/components/windows/ChangePassword.vue';
+import CorrectBalance from '@/components/windows/CorrectBalance.vue';
+import CorrectPayment from '@/components/windows/CorrectPayment.vue';
+import CycleDay from '@/components/windows/CycleDay.vue';
+import MarkMany from '@/components/windows/MarkMany.vue';
+import MarkOne from '@/components/windows/MarkOne.vue';
+import PutMoney from '@/components/windows/PutMoney.vue';
+import { dialog, isOpen, turn } from '@/lib/dialogs';
+import type { CatchUp } from '@/types';
 
-function pick(value: string) {
-    const now = dialog.value;
-    close();
-    if (now?.kind === 'choose' && value !== now.value) now.onPick(value);
-}
+const isOne = (groups: CatchUp['groups']) => groups.length === 1 && groups[0].dates.length === 1;
 </script>
 
 <template>
-    <AddDialog v-if="dialog?.kind === 'add'" :key="turn" v-model:open="isOpen" />
-    <EditCard v-else-if="dialog?.kind === 'card'" :key="turn" v-model:open="isOpen" :card="dialog.card" />
-    <Modal v-else-if="dialog?.kind === 'choose'" :key="turn" v-model:open="isOpen" :title="dialog.title" :text="dialog.text">
-        <Options :options="dialog.options" :value="dialog.value" @pick="pick" />
-    </Modal>
-    <AlertDialog v-else-if="dialog?.kind === 'confirm'" :key="turn" v-model:open="isOpen">
+    <template v-if="dialog?.kind === 'mark'">
+        <MarkOne v-if="isOne(dialog.groups)" :key="turn" v-model:open="isOpen" :title="dialog.title" :group="dialog.groups[0]" />
+        <MarkMany v-else :key="turn" v-model:open="isOpen" :title="dialog.title" :groups="dialog.groups" />
+    </template>
+    <CorrectPayment v-else-if="dialog?.kind === 'payment'" :key="turn" v-model:open="isOpen" :name="dialog.name" :payment="dialog.payment" />
+    <PutMoney v-else-if="dialog?.kind === 'put'" :key="turn" v-model:open="isOpen" :pool="dialog.pool" />
+    <CorrectBalance v-else-if="dialog?.kind === 'balance'" :key="turn" v-model:open="isOpen" :pool="dialog.pool" />
+    <ChangeAmount v-else-if="dialog?.kind === 'amount'" :key="turn" v-model:open="isOpen" :pool="dialog.pool" :url="dialog.url" :amount="dialog.amount" :day="dialog.day" />
+    <CycleDay v-else-if="dialog?.kind === 'cycle'" :key="turn" v-model:open="isOpen" />
+    <ChangePassword v-else-if="dialog?.kind === 'password'" :key="turn" v-model:open="isOpen" />
+    <AlertDialog v-else-if="dialog?.kind === 'delete'" :key="turn" v-model:open="isOpen">
         <AlertDialogContent class="rounded-[2rem] border-0 bg-card ring-1 ring-border/70">
             <AlertDialogHeader>
-                <AlertDialogTitle class="text-2xl font-extrabold">{{ dialog.title }}</AlertDialogTitle>
-                <AlertDialogDescription class="text-base">{{ dialog.text }}</AlertDialogDescription>
+                <AlertDialogTitle class="text-2xl font-extrabold">Delete for good?</AlertDialogTitle>
+                <AlertDialogDescription class="text-base wrap-anywhere">{{ dialog.what }} will be gone.</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
                 <AlertDialogCancel :class="buttonVariants({ variant: 'secondary', size: 'lg' })">Keep</AlertDialogCancel>
-                <AlertDialogAction :class="buttonVariants({ variant: 'destructive', size: 'lg' })" @click="dialog.onYes()">{{ dialog.yes }}</AlertDialogAction>
+                <AlertDialogAction :class="buttonVariants({ variant: 'destructive', size: 'lg' })" @click="dialog.onYes()">Delete</AlertDialogAction>
             </AlertDialogFooter>
         </AlertDialogContent>
     </AlertDialog>

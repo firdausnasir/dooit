@@ -2,7 +2,6 @@ package commands
 
 import (
 	"context"
-	"fmt"
 	"os"
 	"syscall"
 	"time"
@@ -11,7 +10,6 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 
-	"app/ledger"
 	"app/services"
 	"app/settings"
 )
@@ -32,31 +30,31 @@ func (*Start) Run(ctx context.Context, c *console.Console) error {
 	if err := s.App.Call(ctx, c, "migrate", "--force"); err != nil {
 		return err
 	}
-	if err := FirstStart(ctx); err != nil {
-		return err
+	if err := Clean(ctx); err != nil {
+		c.Warnf("The database file was not cleaned, and the next start tries again: %v", err)
 	}
 	return s.App.Call(ctx, c, "serve")
 }
 
-// FirstStart takes the cycle day and passwords from the environment once. After
-// that they are changed in Settings.
-func FirstStart(ctx context.Context) error {
-	if done, err := settings.Get(ctx, settings.Started); err != nil || done != "" {
+// Clean makes sure that what the app deleted can no longer be read from its files. SQLite
+// leaves deleted text where it was, so the first start rewrites the whole database: the
+// version before this one kept bank statements. Every start empties the log next to it.
+// Neither works inside a transaction, so a migration cannot do this.
+func Clean(ctx context.Context) error {
+	if err := rewrite(ctx); err != nil {
 		return err
 	}
-	s := services.From(ctx)
-	if _, err := ledger.ParseCycleDay(s.First.CycleDay); err != nil {
-		return fmt.Errorf("DOOIT_CYCLE_DAY: %w", err)
+	_, err := db.Exec(ctx, "PRAGMA wal_checkpoint(TRUNCATE)")
+	return err
+}
+
+func rewrite(ctx context.Context) error {
+	done, err := settings.Get(ctx, settings.Cleaned)
+	if err != nil || done != "" {
+		return err
 	}
-	return db.Transaction(ctx, func(ctx context.Context) error {
-		if err := settings.Set(ctx, settings.CycleDay, s.First.CycleDay); err != nil {
-			return err
-		}
-		for _, p := range s.First.Passwords {
-			if err := s.Vault.Save(ctx, "", p); err != nil {
-				return err
-			}
-		}
-		return settings.Set(ctx, settings.Started, date.Now(ctx).UTC().Format(time.RFC3339))
-	})
+	if _, err := db.Exec(ctx, "VACUUM"); err != nil {
+		return err
+	}
+	return settings.Set(ctx, settings.Cleaned, date.Now(ctx).UTC().Format(time.RFC3339))
 }

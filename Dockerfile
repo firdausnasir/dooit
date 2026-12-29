@@ -14,9 +14,7 @@ WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 
-# Runs the tests against the same PDF tools that ship.
 FROM source AS test
-RUN apk add --no-cache poppler-utils qpdf
 COPY . .
 RUN --mount=type=cache,target=/root/.cache/go-build go vet ./... && go test ./...
 
@@ -25,7 +23,6 @@ COPY . .
 RUN --mount=type=cache,target=/root/.cache/go-build CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /dooit .
 
 FROM alpine:3.23
-RUN apk add --no-cache poppler-utils qpdf
 COPY --from=build /dooit /usr/local/bin/dooit
 COPY --from=ui /ui/public /app/public
 ENV APP_BASE_PATH=/app DOOIT_DB=/data/dooit.db
