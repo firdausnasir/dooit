@@ -11,6 +11,7 @@ import {
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { buttonVariants } from '@/components/ui/button';
+import AddPasskey from '@/components/windows/AddPasskey.vue';
 import ChangeAmount from '@/components/windows/ChangeAmount.vue';
 import ChangePassword from '@/components/windows/ChangePassword.vue';
 import CorrectBalance from '@/components/windows/CorrectBalance.vue';
@@ -36,6 +37,7 @@ const isOne = (groups: CatchUp['groups']) => groups.length === 1 && groups[0].da
     <ChangeAmount v-else-if="dialog?.kind === 'amount'" :key="turn" v-model:open="isOpen" :pool="dialog.pool" :url="dialog.url" :amount="dialog.amount" :day="dialog.day" />
     <CycleDay v-else-if="dialog?.kind === 'cycle'" :key="turn" v-model:open="isOpen" />
     <ChangePassword v-else-if="dialog?.kind === 'password'" :key="turn" v-model:open="isOpen" />
+    <AddPasskey v-else-if="dialog?.kind === 'passkey'" :key="turn" v-model:open="isOpen" />
     <AlertDialog v-else-if="dialog?.kind === 'delete'" :key="turn" v-model:open="isOpen">
         <AlertDialogContent class="rounded-[2rem] border-0 bg-card ring-1 ring-border/70">
             <AlertDialogHeader>

@@ -48,6 +48,6 @@ func (*ResetPassword) Run(ctx context.Context, c *console.Console) error {
 	if err := owner.Reset(ctx, user, password); err != nil {
 		return err
 	}
-	c.Success("Password changed. Every device is logged out.")
+	c.Success("Password changed. Every device is logged out, and every passkey is removed.")
 	return nil
 }

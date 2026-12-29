@@ -13,10 +13,11 @@ import (
 
 	"app/handlers/state"
 	"app/owner"
+	"app/support/reason"
 	"app/view"
 )
 
-// tries is how often the password may be changed, or tried, in a minute.
+// tries is how often the password may be tried in a minute.
 const tries = 5
 
 type password struct {
@@ -36,11 +37,7 @@ func (f *password) Rules() validation.Rules {
 // UpdatePassword changes the password. This device stays logged in, and every other
 // one is logged out.
 func UpdatePassword(r *web.Request) *web.Response {
-	// Someone at a device that was left logged in must not guess the password at speed.
-	var tooMany *rate.TooManyAttemptsError
-	if _, err := rate.Attempt(r, "password.update", rate.PerMinute(tries)); errors.As(err, &tooMany) {
-		return web.Invalid("current_password", "Too many tries. Wait a minute, then try again.")
-	} else if err != nil {
+	if err := Try(r, "current_password"); err != nil {
 		return web.Fail(err)
 	}
 	f, err := r.Validate[password]()
@@ -51,4 +48,16 @@ func UpdatePassword(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	return state.After(r, nil, view.Toast{Strong: "Password changed."})
+}
+
+// Try counts a try at the password by someone who is logged in, and refuses the sixth in a
+// minute. Someone at a device that was left logged in must not guess it at speed. Every
+// form that asks for the password shares the count. field is where the reason stands.
+func Try(r *web.Request, field string) error {
+	var tooMany *rate.TooManyAttemptsError
+	_, err := rate.Attempt(r, "password.update", rate.PerMinute(tries))
+	if errors.As(err, &tooMany) {
+		return reason.Field(field, "Too many tries. Wait a minute, then try again.")
+	}
+	return err
 }

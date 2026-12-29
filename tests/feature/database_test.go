@@ -120,7 +120,7 @@ func expectTables(t *testing.T, client *laraveltest.Client) {
 		}
 		return n == 1
 	}
-	for _, name := range []string{"users", "settings", "bills", "dues", "pools", "pool_entries", "pool_skips", "pool_plans"} {
+	for _, name := range []string{"users", "settings", "bills", "dues", "pools", "pool_entries", "pool_skips", "pool_plans", "passkeys"} {
 		if !has(name) {
 			t.Fatalf("there is no table %s", name)
 		}

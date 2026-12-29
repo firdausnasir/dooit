@@ -12,6 +12,7 @@ export type Dialog =
     | { kind: 'amount'; pool: PoolRow; url: string; amount: string; day: string }
     | { kind: 'cycle' }
     | { kind: 'password' }
+    | { kind: 'passkey' }
     | { kind: 'delete'; what: string; onYes: () => void };
 
 /** The last window stays here after it closed, so that it does not go empty on its way out. */

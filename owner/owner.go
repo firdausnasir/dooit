@@ -53,13 +53,19 @@ func Create(ctx context.Context, name, password string) (*models.User, error) {
 }
 
 // Reset gives the owner a new password from outside the app. Every session and
-// every remembered device is signed with the old one, so all of them end.
+// every remembered device is signed with the old one, so all of them end. The passkeys go
+// too: whoever knew the old password could have added one.
 func Reset(ctx context.Context, user *models.User, password string) error {
 	sealed, err := hash.Make(ctx, password)
 	if err != nil {
 		return err
 	}
-	return model.Update(ctx, user, db.Values{"password": sealed, "remember_token": nil})
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		if _, err := db.Exec(ctx, `DELETE FROM passkeys`); err != nil {
+			return err
+		}
+		return model.Update(ctx, user, db.Values{"password": sealed, "remember_token": nil})
+	})
 }
 
 // CleanName is a name as it is saved.

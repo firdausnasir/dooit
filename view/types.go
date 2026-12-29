@@ -292,6 +292,13 @@ type SettingsPage struct {
 	Days  []StartDay `json:"days"`
 }
 
+// Passkey is one of the ways to log in without the password.
+type Passkey struct {
+	ID    int64  `json:"id"`
+	Name  string `json:"name"`  // Apple Passwords
+	Added string `json:"added"` // 28 Dec
+}
+
 type StartDay struct {
 	Day  int    `json:"day"`
 	Span string `json:"span"`

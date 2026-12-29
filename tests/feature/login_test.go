@@ -128,6 +128,8 @@ var changes = []struct {
 	{http.MethodDelete, "/pools/1/closing", nil},
 	{http.MethodDelete, "/pools/1/changes/1", nil},
 	{http.MethodPut, "/settings/cycle", fields{"day": 9}},
+	{http.MethodPost, "/settings/passkeys", fields{"credential": "{}"}},
+	{http.MethodDelete, "/settings/passkeys/1", nil},
 }
 
 func TestSetup(t *testing.T) {
