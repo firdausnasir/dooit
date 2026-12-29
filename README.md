@@ -48,10 +48,16 @@ the menu of Chrome on Android. It then opens full screen, and:
 ## Login
 
 - Change the password in Settings. Every other device is logged out when you do.
+- Add a passkey in Settings to log in with your face, your finger or the code of your
+  device. It asks for the password once. The password keeps working.
+- A passkey works only on the address where you added it. Opened by another name, Dooit
+  needs another passkey. It needs https and a name: an IP address cannot have one.
+- A new password in Settings does not remove a passkey. When you lose a device, delete its
+  passkey in Settings and change the password.
 - Log out ends the login on that device, removes the saved pages from it, and ends
   the login that is kept on all of them.
 - A forgotten password is set again from a terminal on the server. It asks twice, shows
-  nothing you type, and logs every device out:
+  nothing you type, logs every device out, and removes every passkey:
 
   ```sh
   docker compose run --rm dooit password:reset

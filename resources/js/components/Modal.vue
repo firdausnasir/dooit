@@ -2,7 +2,8 @@
 // Something to finish or to choose: a drawer on a phone, a window on a desktop. It is
 // never taller than the screen: its title and its buttons stay, and what is between them
 // scrolls. small names the action when the title is what it is about, and stack puts the
-// buttons under each other. The focus starts at the field with data-first.
+// buttons under each other. The focus starts at the field with data-first, except where
+// that would open the keyboard of a phone.
 import { X } from '@lucide/vue';
 import { useMediaQuery } from '@vueuse/core';
 import { onUnmounted, watch } from 'vue';
@@ -28,9 +29,16 @@ function guard(on: boolean) {
 function focus(e: Event) {
     const box = e.currentTarget as HTMLElement | null;
     const first = box?.querySelector<HTMLElement>('[data-first]');
-    (first ?? box)?.focus();
+    if (!(first instanceof HTMLInputElement)) return (first ?? box)?.focus();
     // An amount that is filled in already is replaced by what he types.
-    if (first instanceof HTMLInputElement) first.select();
+    if (wide.value) {
+        first.focus();
+        return first.select();
+    }
+    // On a phone the keyboard would come up over the drawer while it still slides in, and
+    // hide the field and the button. It waits until he taps the field.
+    first.addEventListener('click', () => first.select(), { once: true });
+    box?.focus();
 }
 // What he pressed to open this gets the focus back. Its row can be gone by then.
 const from = document.activeElement as HTMLElement | null;

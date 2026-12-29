@@ -14,7 +14,7 @@ Dooit is a Laravel for Go application with a Vue and Inertia interface. It lists
 - `view/`: turns them into the props of a screen, as finished text. `resources/js/types.ts` has the same names.
 - `metric/`: counts what was kept up to date in the last cycle that ended.
 - `settings/`: the owner's settings, by name.
-- `owner/`: the one account that may log in.
+- `owner/`: the one account that may log in, with a password or a passkey.
 - `models/`, `database/migrations/`, `services/`, `commands/`: as in every Laravel for Go application.
 - `support/`: money, words for dates and amounts, reasons for the owner, security headers, compression and the built files.
 - `resources/js/`, `resources/css/`: the interface. Its build goes to `public/build`.
@@ -47,6 +47,7 @@ Dooit is a Laravel for Go application with a Vue and Inertia interface. It lists
 - A guest learns nothing about the account: the login page does not name the owner, and every refused login is worded the same way. The login cookie is sent over https only, unless `SESSION_SECURE_COOKIE=false`.
 - The app sits behind an https proxy, so it trusts `X-Forwarded-Proto` and nothing else from a proxy. Do not trust `X-Forwarded-For`: the login counts wrong passwords by address.
 - `login.Asked` stands before `auth.Authenticate` and sends a guest to the login without remembering the address, unless a person opened that address. Without it, a file the browser asks for by itself becomes the page after the login.
+- A passkey is checked by `go-webauthn` in `owner/passkeys.go`, and never by hand. What was asked stays in the session and is used up by one answer. Adding one needs the password. The login offers a passkey whether there is one or not, and its question names none. `password:reset` removes them all.
 - Never log a password, a hash or a token. A console prompt repeats a refused answer, so check a typed password in the command itself.
 - The app key is a file in the key folder, and sessions are files next to the database. Neither goes into the database: a copy of the database alone must not give away the login.
 - Migrations only move forward, and must open the databases that people already have. `2026_12_29_000000_start_over` dropped the data of an earlier version by the owner's decision. Nothing else may drop or empty a table.

@@ -271,7 +271,7 @@ func rows(t testing.TB, client *laraveltest.Client) string {
 	t.Helper()
 	ctx := client.Context()
 	return dump[models.Bill](t, ctx) + dump[models.Due](t, ctx) + dump[models.Pool](t, ctx) + dump[models.PoolEntry](t, ctx) +
-		dump[models.PoolSkip](t, ctx) + dump[models.PoolPlan](t, ctx) + dayOf(t, client)
+		dump[models.PoolSkip](t, ctx) + dump[models.PoolPlan](t, ctx) + dump[models.Passkey](t, ctx) + dayOf(t, client)
 }
 
 func dump[T any](t testing.TB, ctx context.Context) string {

@@ -1,6 +1,8 @@
 package view
 
 import (
+	"go.laravel.com/date"
+
 	"app/book"
 	"app/cycle"
 	"app/models"
@@ -62,6 +64,15 @@ func autoSum(s *book.State) *AutoSum {
 		return nil
 	}
 	return &sum
+}
+
+// Passkeys never holds more than a name and a day: the page is kept on the device.
+func Passkeys(today date.Date, saved []models.Passkey) []Passkey {
+	keys := make([]Passkey, len(saved))
+	for i, k := range saved {
+		keys[i] = Passkey{ID: k.ID, Name: k.Name, Added: words.Day(today, cycle.DayOf(k.CreatedAt))}
+	}
+	return keys
 }
 
 // Settings has the dates of the current cycle for each day it could start on.

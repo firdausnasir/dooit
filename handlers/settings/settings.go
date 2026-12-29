@@ -11,6 +11,7 @@ import (
 	"app/cycle"
 	"app/handlers/input"
 	"app/handlers/state"
+	"app/owner"
 	"app/settings"
 	"app/support/reason"
 	"app/view"
@@ -21,8 +22,12 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	keys, err := owner.Passkeys(r)
+	if err != nil {
+		return web.Fail(err)
+	}
 	page := view.Settings(s)
-	return inertia.Render("Settings/Index", inertia.Props{"cycle": page.Cycle, "days": page.Days})
+	return inertia.Render("Settings/Index", inertia.Props{"cycle": page.Cycle, "days": page.Days, "passkeys": view.Passkeys(s.Today, keys)})
 }
 
 type start struct {

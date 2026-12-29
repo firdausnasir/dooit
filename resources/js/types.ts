@@ -346,10 +346,16 @@ export interface PoolsFormProps {
     list: PoolsList;
     form: PoolForm;
 }
+export interface Passkey {
+    id: number;
+    name: string; // Apple Passwords
+    added: string; // 28 Dec
+}
 export interface SettingsIndexProps {
     cycle: CycleNow;
     /** The cycle that holds today, for each start day. 31 of them. */
     days: { day: number; span: string }[];
+    passkeys: Passkey[];
 }
 // Auth/Login: no props of its own. Auth/Setup: none. Error: { error: { status: number } }.
 

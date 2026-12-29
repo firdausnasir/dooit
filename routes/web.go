@@ -17,6 +17,7 @@ import (
 	"app/handlers/dues"
 	"app/handlers/home"
 	"app/handlers/login"
+	"app/handlers/passkeys"
 	"app/handlers/pools"
 	"app/handlers/settings"
 	"app/handlers/setup"
@@ -38,6 +39,8 @@ func Web(route *routing.Router, _ *config.Config) {
 	route.Middleware(setup.Done{}, auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
 		route.Get("/login", login.Show).Name("login") // Laravel sends guests to this name
 		route.Post("/login", login.Store).Name("login.store")
+		route.Post("/login/passkey/question", passkeys.Ask).Name("login.passkey.question")
+		route.Post("/login/passkey", passkeys.Login).Name("login.passkey")
 	})
 
 	// Everything else is for the owner. A guest is sent to the login, which opens the
@@ -89,6 +92,9 @@ func owned(route *routing.Router) {
 	route.Get("/settings", settings.Index).Name("settings.index")
 	route.Put("/settings/cycle", settings.UpdateCycle).Name("cycle.update")
 	route.Put("/settings/password", account.UpdatePassword).Name("password.update")
+	route.Post("/settings/passkeys/question", passkeys.AskNew).Name("passkeys.question")
+	route.Post("/settings/passkeys", passkeys.Store).Name("passkeys.store")
+	route.Delete("/settings/passkeys/{passkey}", passkeys.Destroy).Name("passkeys.destroy")
 
 	route.Fallback(func(*web.Request) *web.Response { return web.Abort(http.StatusNotFound) })
 }
