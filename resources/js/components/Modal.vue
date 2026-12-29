@@ -6,14 +6,17 @@
 // that would open the keyboard of a phone.
 import { X } from '@lucide/vue';
 import { useMediaQuery } from '@vueuse/core';
-import { onUnmounted, watch } from 'vue';
+import { computed, onUnmounted, watch } from 'vue';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer';
+import { useKeyboard } from '@/lib/keyboard';
 
 const open = defineModel<boolean>('open', { required: true });
 defineProps<{ title: string; small?: string; text?: string; stack?: boolean }>();
 const wide = useMediaQuery('(min-width: 640px)');
+const { typing, top, covered, onFocus } = useKeyboard();
+const up = computed(() => typing.value && !wide.value);
 
 // The Back of an Android phone closes this, and nothing else.
 let watcher: { destroy(): void } | null = null;
@@ -35,9 +38,11 @@ function focus(e: Event) {
         first.focus();
         return first.select();
     }
-    // On a phone the keyboard would come up over the drawer while it still slides in, and
-    // hide the field and the button. It waits until he taps the field.
-    first.addEventListener('click', () => first.select(), { once: true });
+    // On a phone the keyboard waits until he taps the field, so that he sees the whole
+    // drawer first.
+    // The drawer moves under his finger, so no click follows. The browser puts its cursor
+    // in the field first.
+    first.addEventListener('focus', () => setTimeout(() => first.select(), 50), { once: true });
     box?.focus();
 }
 // What he pressed to open this gets the focus back. Its row can be gone by then.
@@ -58,8 +63,10 @@ onUnmounted(() => guard(false));
             :class="
                 wide
                     ? 'flex max-h-[85dvh] flex-col outline-none gap-0 rounded-[2rem] border-0 bg-card p-0 ring-1 ring-border/70 sm:max-w-md'
-                    : 'max-h-[94dvh]! rounded-t-[2rem]! bg-card outline-none'
+                    : ['rounded-t-[2rem]! bg-card outline-none', up ? 'mt-0! max-h-none!' : 'max-h-[94dvh]!']
             "
+            :style="up ? { top: `calc(${top}px + env(safe-area-inset-top) + 0.5rem)`, paddingBottom: `${covered}px` } : undefined"
+            @focusin="onFocus"
             @open-auto-focus.prevent="focus"
             @close-auto-focus.prevent="back"
         >
@@ -70,7 +77,7 @@ onUnmounted(() => guard(false));
                 </component>
                 <Button variant="secondary" size="icon-lg" class="shrink-0 rounded-full" aria-label="Close" @click="open = false"><X class="size-5" aria-hidden="true" /></Button>
             </header>
-            <div class="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 pt-1 pb-5">
+            <div class="min-h-0 space-y-5 overflow-y-auto overscroll-contain px-5 pt-1 pb-5" :class="up ? 'shrink' : 'flex-1'">
                 <component :is="wide ? DialogDescription : DrawerDescription" :class="text ? 'text-[15px] text-foreground' : 'sr-only'">{{ text ?? title }}</component>
                 <slot />
             </div>
