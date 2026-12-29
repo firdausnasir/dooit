@@ -65,7 +65,7 @@ The colours are tokens in `resources/css/app.css`. Do not create a `tailwind.con
 - A press on a row goes through `press` in `lib/settle.ts` (see `pay` in `lib/bills.ts`). The ring fills at once, the row stays for half a second, and then the list closes up. Until it stands still a second press does nothing. A list that takes part reads its props through `useSettled`, and its rows have `data-move`.
 - In the handler, return `state.After(r, err, toast)`. It goes back to the screen, which shows the new numbers. The toast is a `view.Toast`: the words, and the change that undoes it.
 - Amounts and dates arrive as finished text. The only sums in the browser are in `lib/cents.ts`: what a window says will follow while he types. They are whole cents, never a float, and the server decides. Never use `parseFloat` or `Number` on an amount.
-- Open a window with `show` from `lib/dialogs.ts`. There is one at a time. The field that he came for has `data-first`.
+- Open a window with `show` from `lib/dialogs.ts`. There is one at a time. The field that he came for has `data-first`. On a phone no field gets the focus by itself: the keyboard would cover the drawer.
 - A form keeps its draft on the device with `useDraft`. Saving, discarding and logging out remove it.
 
 ## Motion
