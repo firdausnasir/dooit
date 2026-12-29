@@ -12,7 +12,7 @@ defineProps<{ plain?: boolean }>();
         :href="plain ? undefined : '/'"
         :view-transition="plain ? undefined : true"
         class="inline-flex items-baseline rounded-md text-[26px] leading-none font-extrabold outline-none focus-visible:ring-3 focus-visible:ring-neon/60"
-        :aria-label="plain ? 'dooit' : 'dooit, go to Home'"
+        :aria-label="plain ? 'Dooit' : 'Dooit, go to Home'"
         :role="plain ? 'img' : undefined"
     >
         <span aria-hidden="true">d</span>

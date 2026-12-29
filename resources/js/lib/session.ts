@@ -11,12 +11,3 @@ export async function logout() {
     await forget();
     router.post('/logout', undefined, { onFinish: () => void forget() });
 }
-
-/**
- * What the server wants back with a change it cannot tell the origin of, which is every
- * change on plain http. Inertia sends it by itself. A fetch has to add it.
- */
-export function token() {
-    const found = document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN='));
-    return found ? decodeURIComponent(found.slice('XSRF-TOKEN='.length)) : '';
-}

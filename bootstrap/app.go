@@ -96,7 +96,7 @@ func configure(cfg *config.Config, env *config.Env) error {
 
 	// A login has to be there after a restart, and logging out has to end it on the
 	// server. So a session is a file next to the database, sealed with the app key.
-	// It is not a row in the database, because Backup sends that whole file away.
+	// It is not a row in the database, so a copy of that file alone gives no login away.
 	if _, chosen := env.Lookup("SESSION_DRIVER"); !chosen {
 		cfg.Session.Driver = sessions
 	}
@@ -144,8 +144,6 @@ func renderError(r *web.Request, err error) *web.Response {
 		message = "Something went wrong. See the server log"
 	case status == http.StatusNotFound:
 		message = state.Gone
-	case status == http.StatusRequestEntityTooLarge && r.RouteIs("uploads.store"):
-		message = "This file is larger than 20 MB"
 	case status == http.StatusRequestEntityTooLarge, malformed(err):
 		message = "The request could not be read"
 	}

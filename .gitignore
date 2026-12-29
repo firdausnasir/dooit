@@ -15,13 +15,11 @@ Thumbs.db
 /storage
 node_modules
 
-# Statements, the database and the key never leave this machine.
+# The database and the keys never leave this machine.
 /data/*
 !/data/.gitkeep
 /key/*
 !/key/.gitkeep
-*.pdf
-!/tests/samples/testdata/*.pdf
 
 # Built from resources/.
 /public/build

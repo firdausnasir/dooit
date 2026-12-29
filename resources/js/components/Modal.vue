@@ -1,5 +1,8 @@
 <script setup lang="ts">
-// Something to finish or to choose: a drawer on a phone, a window on a desktop.
+// Something to finish or to choose: a drawer on a phone, a window on a desktop. It is
+// never taller than the screen: its title and its buttons stay, and what is between them
+// scrolls. small names the action when the title is what it is about, and stack puts the
+// buttons under each other. The focus starts at the field with data-first.
 import { X } from '@lucide/vue';
 import { useMediaQuery } from '@vueuse/core';
 import { onUnmounted, watch } from 'vue';
@@ -8,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer';
 
 const open = defineModel<boolean>('open', { required: true });
-defineProps<{ title: string; text?: string }>();
+defineProps<{ title: string; small?: string; text?: string; stack?: boolean }>();
 const wide = useMediaQuery('(min-width: 640px)');
 
 // The Back of an Android phone closes this, and nothing else.
@@ -22,6 +25,19 @@ function guard(on: boolean) {
     made.onclose = () => (open.value = false);
     watcher = made;
 }
+function focus(e: Event) {
+    const box = e.currentTarget as HTMLElement | null;
+    const first = box?.querySelector<HTMLElement>('[data-first]');
+    (first ?? box)?.focus();
+    // An amount that is filled in already is replaced by what he types.
+    if (first instanceof HTMLInputElement) first.select();
+}
+// What he pressed to open this gets the focus back. Its row can be gone by then.
+const from = document.activeElement as HTMLElement | null;
+function back() {
+    const target = from?.isConnected ? from : document.querySelector<HTMLElement>('h1');
+    target?.focus({ preventScroll: true });
+}
 watch(open, guard, { immediate: true });
 onUnmounted(() => guard(false));
 </script>
@@ -34,19 +50,25 @@ onUnmounted(() => guard(false));
             :class="
                 wide
                     ? 'flex max-h-[85dvh] flex-col outline-none gap-0 rounded-[2rem] border-0 bg-card p-0 ring-1 ring-border/70 sm:max-w-md'
-                    : 'max-h-[88dvh]! rounded-t-[2rem]! bg-card outline-none'
+                    : 'max-h-[94dvh]! rounded-t-[2rem]! bg-card outline-none'
             "
-            @open-auto-focus.prevent="(e: Event) => (e.currentTarget as HTMLElement | null)?.focus()"
+            @open-auto-focus.prevent="focus"
+            @close-auto-focus.prevent="back"
         >
             <header class="flex items-center justify-between gap-3 px-5 pt-5 pb-3">
-                <component :is="wide ? DialogTitle : DrawerTitle" class="text-2xl leading-tight font-extrabold">{{ title }}</component>
+                <component :is="wide ? DialogTitle : DrawerTitle" class="min-w-0 text-2xl leading-tight font-extrabold wrap-anywhere">
+                    <span v-if="small" class="mb-0.5 block text-[13px] leading-snug font-medium text-muted-foreground">{{ small }}</span>
+                    {{ title }}
+                </component>
                 <Button variant="secondary" size="icon-lg" class="shrink-0 rounded-full" aria-label="Close" @click="open = false"><X class="size-5" aria-hidden="true" /></Button>
             </header>
-            <div class="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 pb-4">
-                <component :is="wide ? DialogDescription : DrawerDescription" :class="text ? 'px-1 text-sm' : 'sr-only'">{{ text ?? title }}</component>
+            <div class="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 pt-1 pb-5">
+                <component :is="wide ? DialogDescription : DrawerDescription" :class="text ? 'text-[15px] text-foreground' : 'sr-only'">{{ text ?? title }}</component>
                 <slot />
             </div>
-            <footer v-if="$slots.footer" class="flex gap-3 border-t px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] *:flex-1"><slot name="footer" /></footer>
+            <footer v-if="$slots.footer" class="border-t px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]" :class="stack ? 'grid gap-2.5' : 'flex gap-3 *:flex-1'">
+                <slot name="footer" />
+            </footer>
             <div v-else class="pb-[env(safe-area-inset-bottom)]" />
         </component>
     </component>

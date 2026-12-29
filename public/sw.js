@@ -1,11 +1,9 @@
-// Runs beside the app, so that it opens without the server, and takes PDFs that are shared
-// to it on Android. Its address has the version of the build in it (see lib/fresh.ts), so
-// every build gets its own worker and its own copies.
+// Runs beside the app, so that it opens without the server, for looking only. Its address
+// has the version of the build in it (see lib/fresh.ts), so every build gets its own worker
+// and its own copies, and the copies of the one before go.
 const VERSION = new URL(location).searchParams.get('v') ?? '';
 const SHELL = `shell ${VERSION}`; // the app's own files
 const PAGES = `pages ${VERSION}`; // what the screens said last
-const INBOX = 'inbox'; // emptied by lib/offline.ts
-const OFF = 'keep nothing'; // there when the owner turned Offline copy off
 const OWN = ['/theme.js', '/app.webmanifest', '/icon.svg', '/icon-180.png', '/icon-192.png', '/icon-512.png'];
 const DOOR = ['/login', '/setup']; // what the server shows to someone who is not logged in
 const WAIT = 3000;
@@ -27,7 +25,7 @@ addEventListener('install', (e) => {
 
 addEventListener('activate', (e) => {
     e.waitUntil((async () => {
-        for (const name of await caches.keys()) if (![SHELL, PAGES, INBOX, OFF].includes(name)) await caches.delete(name);
+        for (const name of await caches.keys()) if (name !== SHELL && name !== PAGES) await caches.delete(name);
         await clients.claim();
     })());
 });
@@ -36,7 +34,6 @@ addEventListener('fetch', (e) => {
     const { request } = e;
     const { origin, pathname } = new URL(request.url);
     if (origin !== location.origin) return;
-    if (request.method === 'POST' && pathname === '/share') return e.respondWith(receive(request));
     if (request.method !== 'GET' || pathname.startsWith('/api/') || pathname === '/healthz') return;
     if (pathname.startsWith('/build/assets/')) return e.respondWith(caches.match(pathname).then((r) => r ?? fetch(request))); // the name changes with the content
     if (OWN.includes(pathname)) return e.respondWith(newest(request, () => caches.match(pathname)).then((r) => r ?? Response.error()));
@@ -68,7 +65,6 @@ const closed = (res) => res.type === 'opaqueredirect' || (!!res.url && DOOR.incl
 
 async function page(e, path, whole) {
     const copy = async () => {
-        if (await caches.has(OFF)) return;
         const box = await caches.open(PAGES);
         const [data, frame] = [await box.match(path), whole && await box.match(FRAME)];
         if (!data || (whole && !frame)) return;
@@ -97,7 +93,7 @@ async function forget() {
 // A link to a page that is not kept opens the app's own error page. Like every kept page
 // it asks again until the server answers, and then shows what it should.
 const missing = (path) => new Response(JSON.stringify({
-    component: 'Error', url: path, version: VERSION, props: { error: { status: 503 }, errors: {}, questions: [], newTotal: '', offline: Date.now() },
+    component: 'Error', url: path, version: VERSION, props: { error: { status: 503 }, errors: {}, offline: Date.now() },
 }), { headers: { 'Content-Type': 'application/json', 'X-Inertia': 'true', Vary: 'X-Inertia' } });
 
 const AWAY = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Dooit</title>
@@ -105,7 +101,6 @@ const AWAY = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="v
 <h1>Dooit is not answering</h1><p>Check that it is running, then try again.</p><p><a href="">Try again</a> or <a href="/">go to Home</a></p></html>`;
 
 async function keep(path, res, whole) {
-    if (await caches.has(OFF)) return;
     let text = await res.text();
     const box = await caches.open(PAGES);
     if (whole) {
@@ -120,7 +115,6 @@ async function keep(path, res, whole) {
     data.props.errors = {};
     data.props.offline = Date.now(); // the page shows when it was kept
     await box.put(path, new Response(JSON.stringify(data)));
-    if (await caches.has(OFF)) await caches.delete(PAGES); // turned off in the meantime
 }
 
 // The app sends every page worth keeping, with a stamp that changes when they do.
@@ -133,7 +127,6 @@ addEventListener('message', (e) => {
 });
 
 async function fill(pages, stamp) {
-    if (await caches.has(OFF)) return;
     const box = await caches.open(PAGES);
     const same = await (await box.match(STAMP))?.text() === stamp;
     if (!same) {
@@ -145,24 +138,19 @@ async function fill(pages, stamp) {
     }
     const wanted = [];
     for (const path of pages) if (!same || !await box.match(path)) wanted.push(path);
+    const take = async (path, whole) => {
+        const headers = whole ? {} : { 'X-Inertia': 'true', 'X-Inertia-Version': VERSION, 'X-Requested-With': 'XMLHttpRequest' };
+        const res = await fetch(path, { headers });
+        // The login ended meanwhile: the server says 401 to this, or sends it on.
+        if (res.status === 401 || res.redirected) await forget();
+        if (!res.ok || res.redirected) throw new Error(path);
+        await keep(path, res, whole);
+    };
+    // The first page of a new worker was opened before it was there.
+    if (!await box.match(FRAME)) await take('/', true);
     const next = async () => {
-        for (let path; (path = wanted.shift());) {
-            const res = await fetch(path, { headers: { 'X-Inertia': 'true', 'X-Inertia-Version': VERSION, 'X-Requested-With': 'XMLHttpRequest' } });
-            // The login ended meanwhile: the server says 401 to this, or sends it on.
-            if (res.status === 401 || res.redirected) await forget();
-            if (!res.ok || res.redirected) throw new Error(path);
-            await keep(path, res, false);
-        }
+        for (let path; (path = wanted.shift());) await take(path, false);
     };
     await Promise.all([next(), next(), next()]);
     await box.put(STAMP, new Response(stamp));
-}
-
-async function receive(request) {
-    try {
-        const box = await caches.open(INBOX);
-        const shared = (await request.formData()).getAll('file').filter((f) => f instanceof File);
-        await Promise.all(shared.map((f, i) => box.put(`/${Date.now()}-${i}`, new Response(f, { headers: { 'x-name': encodeURIComponent(f.name) } }))));
-    } catch { /* the app opens without them */ }
-    return Response.redirect('/?shared', 303);
 }

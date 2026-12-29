@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Dooit",
   "short_name": "Dooit",
-  "description": "Where did the duit go? What each month cost, from your statements",
+  "description": "What is left to pay, and what to put into savings",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -13,11 +13,5 @@
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
     { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }
-  ],
-  "share_target": {
-    "action": "/share",
-    "method": "POST",
-    "enctype": "multipart/form-data",
-    "params": { "files": [{ "name": "file", "accept": ["application/pdf", ".pdf"] }] }
-  }
+  ]
 }

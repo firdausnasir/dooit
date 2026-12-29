@@ -63,7 +63,7 @@ var ledgerTables = []string{
 	`PRAGMA user_version = 2`,
 }
 
-var errOlder = errors.New("this database was made by an older version. Move it away, start again and upload the statements again")
+var errOlder = errors.New("this database was made by a much older version. Move it away and start again")
 
 func createLedgerTables(ctx context.Context) error {
 	version, err := db.SelectOne[int](ctx, `SELECT user_version FROM pragma_user_version`)

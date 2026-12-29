@@ -9,23 +9,25 @@ import (
 	"go.laravel.com/web"
 
 	"app/handlers/account"
-	"app/handlers/answers"
-	"app/handlers/cards"
-	"app/handlers/categories"
-	"app/handlers/cycle"
+	"app/handlers/amounts"
+	"app/handlers/bills"
+	"app/handlers/changes"
+	"app/handlers/closing"
+	"app/handlers/corrections"
+	"app/handlers/dues"
+	"app/handlers/home"
 	"app/handlers/login"
-	"app/handlers/months"
-	"app/handlers/passwords"
+	"app/handlers/pools"
 	"app/handlers/settings"
 	"app/handlers/setup"
-	"app/handlers/statements"
-	"app/handlers/transactions"
+	"app/handlers/skips"
+	"app/handlers/ticks"
 )
 
 // Web is every screen, and every change made on one. A change goes back to its
 // screen, which then shows the new numbers.
 func Web(route *routing.Router, _ *config.Config) {
-	route = route.Limits(web.Limits{Body: 16 << 10})
+	route = route.Limits(web.Limits{Body: 64 << 10}) // room for every date of a long Catch up
 
 	// The first run makes the owner. After that this screen is closed.
 	route.Middleware(setup.Open{}).Group(func(route *routing.Router) {
@@ -46,31 +48,47 @@ func Web(route *routing.Router, _ *config.Config) {
 func owned(route *routing.Router) {
 	route.Post("/logout", login.Destroy).Name("logout")
 
-	route.Get("/", months.Index).Name("home") // Laravel sends someone who is logged in to this name
+	route.Get("/", home.Index).Name("home") // Laravel sends someone who is logged in to this name
 
-	route.Get("/cards", cards.Index).Name("cards.index")
-	route.Get("/cards/{card}", cards.Show).Name("cards.show")
-	route.Patch("/cards/{card}", cards.Update).Name("cards.update")
-	route.Delete("/statements/{statement}", statements.Destroy).Name("statements.destroy")
+	route.Get("/bills", bills.Index).Name("bills.index")
+	route.Get("/bills/create", bills.Create).Name("bills.create")
+	route.Post("/bills", bills.Store).Name("bills.store")
+	route.Get("/bills/{bill}", bills.Show).Name("bills.show")
+	route.Get("/bills/{bill}/edit", bills.Edit).Name("bills.edit")
+	route.Put("/bills/{bill}", bills.Update).Name("bills.update")
+	route.Delete("/bills/{bill}", bills.Destroy).Name("bills.destroy")
+
+	// One press marks one date or many. It is one batch, and so is its Undo.
+	route.Post("/ticks", ticks.Store).Name("ticks.store")
+	route.Delete("/ticks/{batch}", ticks.Destroy).Name("ticks.destroy")
+	route.Delete("/bills/{bill}/ticks/{batch}", ticks.DestroyOfBill).Name("bills.ticks.destroy")
+
+	route.Patch("/bills/{bill}/dues/{due}", dues.Update).Name("dues.update")
+	route.Post("/bills/{bill}/dues/{due}/not-paid", dues.NotPaid).Name("dues.not-paid")
+	route.Delete("/bills/{bill}/dues/{due}/not-paid", dues.AssumeAgain).Name("dues.assume")
+
+	route.Get("/pools", pools.Index).Name("pools.index")
+	route.Get("/pools/create", pools.Create).Name("pools.create")
+	route.Post("/pools", pools.Store).Name("pools.store")
+	route.Get("/pools/{pool}", pools.Show).Name("pools.show")
+	route.Get("/pools/{pool}/edit", pools.Edit).Name("pools.edit")
+	route.Put("/pools/{pool}", pools.Update).Name("pools.update")
+	route.Delete("/pools/{pool}", pools.Destroy).Name("pools.destroy")
+
+	route.Post("/pools/{pool}/amounts", amounts.Store).Name("amounts.store")
+	route.Patch("/pools/{pool}/amounts/{entry}", amounts.Update).Name("amounts.update")
+	route.Delete("/pools/{pool}/amounts/{entry}", amounts.Destroy).Name("amounts.destroy")
+	route.Post("/pools/{pool}/skips", skips.Store).Name("skips.store")
+	route.Delete("/pools/{pool}/skips/{skip}", skips.Destroy).Name("skips.destroy")
+	route.Post("/pools/{pool}/corrections", corrections.Store).Name("corrections.store")
+	route.Delete("/pools/{pool}/corrections/{entry}", corrections.Destroy).Name("corrections.destroy")
+	route.Post("/pools/{pool}/closing", closing.Store).Name("closing.store")
+	route.Delete("/pools/{pool}/closing", closing.Destroy).Name("closing.destroy")
+	route.Delete("/pools/{pool}/changes/{version}", changes.Destroy).Name("changes.destroy")
 
 	route.Get("/settings", settings.Index).Name("settings.index")
-	route.Put("/settings/password", account.UpdatePassword).Name("password.update") // the owner's own
-	route.Get("/settings/passwords", settings.Passwords).Name("passwords.index")    // the ones that open PDFs
-	route.Post("/settings/passwords", passwords.Store).Name("passwords.store")
-	route.Delete("/settings/passwords", passwords.Clear).Name("passwords.clear")
-	route.Delete("/settings/passwords/{password}", passwords.Destroy).Name("passwords.destroy")
-	route.Get("/settings/shops", settings.Shops).Name("shops.index")
-	route.Put("/settings/shops", categories.Update).Name("shops.update")
-	route.Get("/settings/transfers", settings.Transfers).Name("answers.index")
-	route.Put("/settings/transfers", answers.Store).Name("answers.store")
-	route.Put("/settings/cycle", cycle.Update).Name("cycle.update")
-
-	route.Get("/months/{month}", months.Show).Name("months.show")
-	route.Get("/months/{month}/statements", months.Statements).Name("months.statements")
-	route.Get("/months/{month}/compare", months.Compare).Name("months.compare")
-	route.Get("/months/{month}/all", transactions.Index).Name("transactions.index")
-	route.Get("/months/{month}/card/{card}", transactions.Index).Name("transactions.card")
-	route.Get("/months/{month}/category/{category}", transactions.Index).Name("transactions.category")
+	route.Put("/settings/cycle", settings.UpdateCycle).Name("cycle.update")
+	route.Put("/settings/password", account.UpdatePassword).Name("password.update")
 
 	route.Fallback(func(*web.Request) *web.Response { return web.Abort(http.StatusNotFound) })
 }

@@ -1,7 +1,6 @@
 package feature_test
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
 	"os"
@@ -20,7 +19,6 @@ import (
 	"app/owner"
 	"app/services"
 	"app/tests"
-	"app/tests/samples"
 )
 
 const (
@@ -38,18 +36,6 @@ func withOwner(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 	return client
 }
 
-// send posts a form the way the interface does, from the page it is on.
-func send(client *laraveltest.Client, from, method, path string, body fields) *webtest.Response {
-	data, err := json.Marshal(body)
-	if err != nil {
-		panic(err)
-	}
-	if client = client.From(from); method == http.MethodPut {
-		return client.PutBody(path, "application/json", data)
-	}
-	return client.PostBody(path, "application/json", data)
-}
-
 // expectError returns what the page says about a field. It fails when it says nothing.
 func expectError(t testing.TB, res *webtest.Response, field string) string {
 	t.Helper()
@@ -65,23 +51,19 @@ func logIn(client *laraveltest.Client, password string, remember bool) *webtest.
 }
 
 var (
-	pages = []string{"/", "/cards", "/settings", "/settings/passwords", "/months/2026-12", "/nothing"}
-	files = []string{"/api/export.csv", "/api/backup", "/api/offline", "/api/nothing"}
+	pages   = []string{"/", "/bills", "/bills/create", "/bills/1", "/bills/1/edit", "/pools", "/pools/create", "/pools/1", "/pools/1/edit", "/settings", "/nothing"}
+	answers = []string{"/api/offline", "/api/bill-hint?bill=1&due=2026-12-01", "/api/pool-hint?pool=1&goal=10&by=2027-12-01"}
 )
 
 func TestGuests(t *testing.T) {
 	client := tests.Guest(t).WithoutRedirects()
 	open := func() {
 		t.Helper()
-		for _, path := range files[:3] {
+		for _, path := range answers {
 			client.Get(path).AssertUnauthorized().AssertJSONPath("error", "Unauthenticated.")
 		}
-		pdf := webtest.File{Field: "file", Name: "a.pdf", Content: samples.PDF(samples.Text("account"))}
-		client.Upload("/api/upload", nil, pdf).AssertUnauthorized()
-		client.AssertDatabaseCount("statements", 0)
 		client.Get("/healthz").AssertOK()
 		client.Get("/sw.js").AssertOK()
-		client.PostBody("/share", "text/plain", []byte("x")).AssertStatus(http.StatusSeeOther).AssertHeader("Location", "/")
 	}
 
 	// A new app has no owner, and every screen leads to the one that makes them.
@@ -97,18 +79,55 @@ func TestGuests(t *testing.T) {
 	for _, path := range pages {
 		client.Get(path).AssertRedirect("/login").AssertGuest()
 	}
-	send(client, "/settings", http.MethodPut, "/settings/cycle", fields{"day": 9}).AssertRedirect("/login")
+	seed(t, client)
+	before := rows(t, client)
+	for _, c := range changes {
+		send(client, "/settings", c.method, c.path, c.body).AssertRedirect("/login")
+	}
 	send(client, "/", http.MethodPost, "/logout", nil).AssertRedirect("/login")
 	send(client, "/settings", http.MethodPut, "/settings/password", fields{"current_password": secret, "password": "another one", "password_confirmation": "another one"}).AssertRedirect("/login")
-	client.AssertDatabaseMissing("settings", db.Values{"key": "cycle_day", "value": "9"})
+	if after := rows(t, client); after != before {
+		t.Errorf("a guest changed something: %s, and before %s", after, before)
+	}
 	open()
 
 	// What a guest is shown says nothing about the owner, and nothing about the money.
-	page := client.Get("/login").AssertOK().AssertInertia("Auth/Login").AssertPropMissing("name").
-		AssertProp("auth.user", nil).AssertPropCount("questions", 0).AssertProp("newTotal", "")
-	if strings.Contains(page.Body, "Aina") {
-		t.Error("the login page names the owner to a guest")
+	page := client.Get("/login").AssertOK().AssertInertia("Auth/Login").AssertPropMissing("name").AssertProp("auth.user", nil)
+	for _, private := range []string{"Aina", "Water", "Holiday", "40.00"} {
+		if strings.Contains(page.Body, private) {
+			t.Errorf("the login page tells a guest %q", private)
+		}
 	}
+}
+
+// changes is every request that writes something, apart from the password.
+var changes = []struct {
+	method, path string
+	body         fields
+}{
+	{http.MethodPost, "/bills", billForm("Rent", "2027-01-01", nil)},
+	{http.MethodPut, "/bills/1", billForm("Rent", "2027-01-01", nil)},
+	{http.MethodDelete, "/bills/1", nil},
+	{http.MethodPost, "/ticks", fields{"dates": []fields{{"bill": 1, "due": "2027-01-08"}}, "paidOn": "today"}},
+	{http.MethodDelete, "/ticks/abc", nil},
+	{http.MethodDelete, "/bills/1/ticks/abc", nil},
+	{http.MethodPatch, "/bills/1/dues/2026-12-08", fields{"amount": "1", "paidOn": "2026-12-08"}},
+	{http.MethodPost, "/bills/1/dues/2026-12-08/not-paid", nil},
+	{http.MethodDelete, "/bills/1/dues/2026-12-08/not-paid", nil},
+	{http.MethodPost, "/pools", fields{"name": "Raya", "balance": "", "goal": "", "by": "", "key": formKey()}},
+	{http.MethodPut, "/pools/1", fields{"name": "Raya", "goal": "", "by": ""}},
+	{http.MethodDelete, "/pools/1", nil},
+	{http.MethodPost, "/pools/1/amounts", fields{"amount": "5", "rest": false, "seen": "1.2026-12-25"}},
+	{http.MethodPatch, "/pools/1/amounts/1", fields{"amount": "5", "seen": "1.2026-12-25"}},
+	{http.MethodDelete, "/pools/1/amounts/1", nil},
+	{http.MethodPost, "/pools/1/skips", fields{"seen": "1.2026-12-25"}},
+	{http.MethodDelete, "/pools/1/skips/1", nil},
+	{http.MethodPost, "/pools/1/corrections", fields{"balance": "5", "seen": "1.2026-12-25"}},
+	{http.MethodDelete, "/pools/1/corrections/1", nil},
+	{http.MethodPost, "/pools/1/closing", nil},
+	{http.MethodDelete, "/pools/1/closing", nil},
+	{http.MethodDelete, "/pools/1/changes/1", nil},
+	{http.MethodPut, "/settings/cycle", fields{"day": 9}},
 }
 
 func TestSetup(t *testing.T) {
@@ -128,7 +147,7 @@ func TestSetup(t *testing.T) {
 	// It logs the new owner in, on a device that is remembered.
 	send(client.WithoutRedirects(), "/setup", http.MethodPost, "/setup", good).AssertRedirect("/").AssertAuthenticated().AssertCookiePresent("remember_web")
 	client.AssertDatabaseCount("users", 1).AssertDatabaseHas("users", db.Values{"id": 1, "name": "Aina Tester"}).AssertDatabaseMissing("users", db.Values{"password": secret})
-	client.Get("/").AssertOK().AssertInertia("Months/Index").AssertProp("auth.user.name", "Aina Tester").AssertPropMissing("auth.user.password")
+	client.Get("/").AssertOK().AssertInertia("Home/First").AssertProp("auth.user.name", "Aina Tester").AssertPropMissing("auth.user.password")
 
 	// Once is all. The owner and a stranger are both sent on, and nothing changes.
 	other := client.NewBrowser().WithoutRedirects()
@@ -162,8 +181,8 @@ func TestLogin(t *testing.T) {
 
 	// The owner lands on the page that sent them to the login.
 	bare := client.WithoutRedirects()
-	bare.WithHeader("Sec-Fetch-Mode", "navigate").Get("/cards").AssertRedirect("/login")
-	logIn(bare, secret, false).AssertRedirect("/cards").AssertAuthenticated().AssertCookieMissing("remember_web")
+	bare.WithHeader("Sec-Fetch-Mode", "navigate").Get("/bills").AssertRedirect("/login")
+	logIn(bare, secret, false).AssertRedirect("/bills").AssertAuthenticated().AssertCookieMissing("remember_web")
 	client.Get("/settings").AssertOK().AssertInertia("Settings/Index").AssertProp("auth.user.name", "Aina Tester")
 	client.Get("/api/offline").AssertOK()
 	bare.Get("/login").AssertRedirect("/")
@@ -171,7 +190,7 @@ func TestLogin(t *testing.T) {
 	// page under the address of another page.
 	version := client.Get("/api/offline").AssertOK().JSON[map[string]any]()["version"].(string)
 	worker := bare.WithHeader("X-Inertia", "true").WithHeader("X-Inertia-Version", version).WithHeader("X-Requested-With", "XMLHttpRequest")
-	worker.Get("/cards").AssertOK().AssertHeader("X-Inertia", "true").AssertInertia("Cards/Index")
+	worker.Get("/bills").AssertOK().AssertHeader("X-Inertia", "true").AssertInertia("Bills/Index")
 
 	// Logging out ends it, and tells the browser to forget the pages it kept.
 	out := send(client, "/", http.MethodPost, "/logout", nil).AssertOK().AssertInertia("Auth/Login").AssertGuest()
@@ -180,7 +199,7 @@ func TestLogin(t *testing.T) {
 	}
 	bare.Get("/").AssertRedirect("/login")
 	client.Get("/api/offline").AssertUnauthorized()
-	worker.Get("/cards").AssertUnauthorized()
+	worker.Get("/bills").AssertUnauthorized()
 
 	// A remembered device comes back without the password, until any device logs out.
 	logIn(bare, secret, true).AssertRedirect("/").AssertCookiePresent("remember_web")
@@ -188,7 +207,7 @@ func TestLogin(t *testing.T) {
 	kept, _ := client.Cookie("remember_web")
 	phone := client.NewBrowser()
 	phone.SetCookie("remember_web", kept)
-	phone.Get("/").AssertOK().AssertInertia("Months/Index")
+	phone.Get("/").AssertOK().AssertInertia("Home/First")
 	phone.Get("/api/offline").AssertOK()
 	send(client, "/", http.MethodPost, "/logout", nil).AssertGuest()
 	again := client.NewBrowser()
@@ -211,10 +230,10 @@ func TestLoginOpensOnlyWhatAPersonAskedFor(t *testing.T) {
 
 	// The page stays the one that was opened, whatever the browser asks for after it.
 	both := client.NewBrowser().WithoutRedirects()
-	both.WithHeader("Sec-Fetch-Mode", "navigate").Get("/cards").AssertRedirect("/login")
+	both.WithHeader("Sec-Fetch-Mode", "navigate").Get("/bills").AssertRedirect("/login")
 	both.WithHeader("Sec-Fetch-Mode", "no-cors").WithHeader("Accept", "image/avif,image/webp,*/*").Get("/favicon.ico").AssertRedirect("/login")
 	both.WithHeader("Sec-Fetch-Mode", "navigate").WithHeader("Purpose", "prefetch").Get("/settings").AssertRedirect("/login")
-	logIn(both, secret, false).AssertRedirect("/cards")
+	logIn(both, secret, false).AssertRedirect("/bills")
 
 	// A link in the app after the login ended somewhere else.
 	owner := client.NewBrowser()
@@ -238,7 +257,7 @@ func TestLoginOpensOnlyWhatAPersonAskedFor(t *testing.T) {
 func TestAddressesBehindAnHTTPSProxy(t *testing.T) {
 	client := withOwner(t).WithoutRedirects().WithHeader("X-Forwarded-Proto", "https")
 	for name, res := range map[string]*webtest.Response{
-		"a guest":    client.Get("/cards"),
+		"a guest":    client.Get("/bills"),
 		"the login":  logIn(client, secret, false),
 		"the logout": send(client, "/", http.MethodPost, "/logout", nil),
 	} {
@@ -317,13 +336,13 @@ func TestPasswordChange(t *testing.T) {
 	expectError(t, put(fields{"current_password": secret, "password": "seven77", "password_confirmation": "seven77"}), "password")
 	expectError(t, put(fields{"current_password": secret, "password": next, "password_confirmation": next + "x"}), "password")
 	expectError(t, put(fields{"current_password": secret, "password": strings.Repeat("x", 73), "password_confirmation": strings.Repeat("x", 73)}), "password")
-	phone.Get("/").AssertOK().AssertInertia("Months/Index")
+	phone.Get("/").AssertOK().AssertInertia("Home/First")
 
-	put(fields{"current_password": secret, "password": next, "password_confirmation": next}).AssertPropCount("errors", 0).AssertFlash("toast", "Password changed")
+	put(fields{"current_password": secret, "password": next, "password_confirmation": next}).AssertPropCount("errors", 0).AssertFlash("toast.strong", "Password changed.")
 	client.AssertDatabaseMissing("users", db.Values{"password": next})
 
 	// This device stays in. Every other one is out, remembered or not.
-	client.Get("/").AssertOK().AssertInertia("Months/Index")
+	client.Get("/").AssertOK().AssertInertia("Home/First")
 	phone.WithoutRedirects().Get("/").AssertRedirect("/login")
 	phone.Get("/api/offline").AssertUnauthorized()
 	logIn(phone, secret, true).AssertProp("errors.password", mistaken).AssertGuest()
@@ -347,7 +366,7 @@ func TestPasswordChangeIsSlowedDown(t *testing.T) {
 		t.Errorf("the sixth try says %q", text)
 	}
 	client.Travel(61 * time.Second)
-	put(secret).AssertPropCount("errors", 0).AssertFlash("toast", "Password changed")
+	put(secret).AssertPropCount("errors", 0).AssertFlash("toast.strong", "Password changed.")
 }
 
 func TestResetCommand(t *testing.T) {
@@ -364,8 +383,8 @@ func TestResetCommand(t *testing.T) {
 
 	client.Command("password:reset", ask(next, next+"x")...).AssertFailed().AssertErrorOutputContains("Nothing was changed").AssertOutputMissing(next).AssertErrorOutputMissing(next)
 	client.Command("password:reset", laraveltest.Answer("New password", "seven77")).AssertFailed().AssertErrorOutputContains("Use at least 8 characters").AssertOutputMissing("seven77").AssertErrorOutputMissing("seven77")
-	client.Get("/").AssertOK().AssertInertia("Months/Index")
-	phone.Get("/").AssertOK().AssertInertia("Months/Index")
+	client.Get("/").AssertOK().AssertInertia("Home/First")
+	phone.Get("/").AssertOK().AssertInertia("Home/First")
 
 	client.Command("password:reset", ask(next, next)...).AssertSuccessful().AssertErrorOutputContains("Every device is logged out").AssertOutputMissing(next).AssertErrorOutputMissing(next)
 	client.AssertDatabaseMissing("users", db.Values{"password": next}).AssertDatabaseHas("users", db.Values{"remember_token": nil})
@@ -384,41 +403,14 @@ func TestToken(t *testing.T) {
 	logIn(client, secret, true).AssertAuthenticated()
 	token, _ := client.Cookie("XSRF-TOKEN")
 	quiet := client.WithHeader("Sec-Fetch-Site", "")
-	pdf := webtest.File{Field: "file", Name: "a.pdf", Content: samples.PDF(samples.Text("account"))}
 
 	send(quiet, "/settings", http.MethodPut, "/settings/cycle", fields{"day": 9}).AssertForbidden()
-	quiet.Upload("/api/upload", nil, pdf).AssertForbidden().AssertJSONPath("error", "CSRF token mismatch.")
-	client.AssertDatabaseCount("statements", 0)
+	send(quiet, "/bills", http.MethodPost, "/bills", billForm("Rent", "2027-01-01", nil)).AssertForbidden()
+	client.AssertDatabaseEmpty("bills").AssertDatabaseMissing("settings", db.Values{"key": "cycle_day"})
 
 	quiet = quiet.WithHeader("X-XSRF-TOKEN", token)
-	send(quiet, "/settings", http.MethodPut, "/settings/cycle", fields{"day": 9}).AssertOK().AssertFlashMissing("problem")
-	quiet.Upload("/api/upload", nil, pdf).AssertOK()
-	client.AssertDatabaseCount("statements", 1)
-}
-
-// A database from before there was a login gets the table, and keeps what it has.
-func TestLoginIsAddedToADatabase(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "before.db")
-	client := onDisk(t, path)
-	save(t, client, "a", parse(t, client, "account"))
-	want := state(t, client)
-	for _, sql := range []string{"DROP TABLE users", "DELETE FROM migrations WHERE migration LIKE '%create_users_table'"} {
-		if _, err := db.Exec(client.Context(), sql); err != nil {
-			t.Fatal(err)
-		}
-	}
-
-	client = onDisk(t, path)
-	client.AssertDatabaseEmpty("users").AssertDatabaseCount("statements", 1)
-	if got := state(t, client); len(got.Months) == 0 || len(got.Months) != len(want.Months) || got.Months[0].Total != want.Months[0].Total {
-		t.Errorf("months = %+v, want %+v", got.Months, want.Months)
-	}
-	if version, err := db.SelectOne[int](client.Context(), `SELECT user_version FROM pragma_user_version`); err != nil || version != 2 {
-		t.Errorf("the version the earlier app checks is %d, %v", version, err)
-	}
-	if tables, err := db.SelectOne[int](client.Context(), `SELECT count(*) FROM sqlite_master WHERE name = 'sessions'`); err != nil || tables != 0 {
-		t.Errorf("%d session tables in what Backup sends, %v", tables, err)
-	}
+	send(quiet, "/settings", http.MethodPut, "/settings/cycle", fields{"day": 9}).AssertOK().AssertPropCount("errors", 0)
+	client.AssertDatabaseHas("settings", db.Values{"key": "cycle_day", "value": "9"})
 }
 
 // A login is still good after the app starts again: the key and the session are files.
@@ -476,7 +468,7 @@ func TestLoginOutlivesARestart(t *testing.T) {
 		t.Fatal("the app has a new key after a restart")
 	}
 	second.SetCookie(name, cookie)
-	second.Get("/").AssertOK().AssertInertia("Months/Index").AssertProp("auth.user.name", "Aina Tester")
+	second.Get("/").AssertOK().AssertInertia("Home/First").AssertProp("auth.user.name", "Aina Tester")
 	second.Get("/api/offline").AssertOK()
 
 	// Without its key the session is worth nothing.

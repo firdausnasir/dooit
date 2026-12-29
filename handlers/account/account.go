@@ -13,6 +13,7 @@ import (
 
 	"app/handlers/state"
 	"app/owner"
+	"app/view"
 )
 
 // tries is how often the password may be changed, or tried, in a minute.
@@ -49,5 +50,5 @@ func UpdatePassword(r *web.Request) *web.Response {
 	if err := auth.UpdatePassword(r, f.Password); err != nil {
 		return web.Fail(err)
 	}
-	return state.After(r, nil, "Password changed")
+	return state.After(r, nil, view.Toast{Strong: "Password changed."})
 }
