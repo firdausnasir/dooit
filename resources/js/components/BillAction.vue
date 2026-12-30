@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The one thing to press on a bill, at the right end of its row: the tick, "Not paid?" on
-// a payment that is only assumed, or Undo on a paid one. Nothing for one still to come.
+// a payment that is only assumed, or Undo on a paid one. One that will pay by itself has
+// nothing to press, and says so in the place of the ring.
 import Tick from '@/components/Tick.vue';
 import { Button } from '@/components/ui/button';
 import { act } from '@/lib/act';
@@ -27,5 +28,8 @@ const off = useOff();
         :aria-label="`Undo: ${row.name}`"
         @click="act(row.undo, `${row.name} is still paid`)"
         >Undo</Button
+    >
+    <span v-else-if="row.byItself" class="grid h-12 w-12 place-items-center text-[13px] font-medium text-muted-foreground"
+        ><span aria-hidden="true">Auto</span><span class="sr-only">Pays by itself</span></span
     >
 </template>

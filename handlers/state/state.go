@@ -40,6 +40,11 @@ func To(r *web.Request, err error, toast view.Toast, route string, params ...any
 	return answer(r, err, toast, web.RedirectRoute(route, params...))
 }
 
+// ToBills answers a change that leads to the bills, the first screen.
+func ToBills(r *web.Request, err error, toast view.Toast) *web.Response {
+	return answer(r, err, toast, web.Redirect("/"))
+}
+
 func answer(r *web.Request, err error, toast view.Toast, next *web.Response) *web.Response {
 	if err != nil {
 		return refuse(r, err)

@@ -6,8 +6,6 @@ import (
 	"strconv"
 	"strings"
 
-	"go.laravel.com/date"
-
 	"app/book"
 	"app/models"
 	"app/pools"
@@ -28,13 +26,25 @@ func poolRow(s *book.State, p pools.Pool) PoolRow {
 	if p.GoalCents != nil {
 		r.Fill = new(max(0, min(100, p.Balance*100 / *p.GoalCents)))
 	}
-	if p.ByOn != nil && p.State != pools.Passed && p.State != pools.Closed {
-		r.By = "by " + words.Day(s.Today, *p.ByOn)
+	if p.Suggests() {
+		r.Cycles = cyclesLeft(p)
 	}
 	if p.ClosedOn != nil {
 		r.Closed = "Closed " + words.Day(s.Today, *p.ClosedOn) + " with " + words.MYR(p.Balance)
 	}
 	return r
+}
+
+// cyclesLeft counts this cycle while the pool still asks for something in it.
+func cyclesLeft(p pools.Pool) string {
+	switch n := p.Left(); {
+	case n == 1:
+		return "Last cycle"
+	case p.State == pools.Put:
+		return words.Count(n, "cycle") + " left"
+	default:
+		return words.Count(n-1, "more cycle")
+	}
 }
 
 // says is the line of a pool that asks for nothing.
@@ -108,7 +118,7 @@ func poolStage(s *book.State, p pools.Pool) PoolStage {
 	st := PoolStage{Mood: Calm, Top: "This cycle"}
 	switch p.State {
 	case pools.Put:
-		st.Top, st.Money, st.Line = "To put in this cycle", new(money.Display(p.Still)), goalBy(s, p)
+		st.Top, st.Money, st.Line = "To put in this cycle", new(money.Display(p.Still)), goalIn(s, p)
 		if p.In > 0 {
 			st.Top, st.Line = "Still to put in this cycle", isIn(s, p)
 		}
@@ -121,22 +131,24 @@ func poolStage(s *book.State, p pools.Pool) PoolStage {
 	case pools.NoGoal:
 		st.Top, st.Money, st.Line = "In it now", new(money.Display(p.Balance)), "No goal"
 	case pools.NoDate:
-		st.Top, st.Money, st.Line = "To go", new(money.Display(*p.GoalCents-p.Balance)), "No date"
+		st.Top, st.Money, st.Line = "To go", new(money.Display(*p.GoalCents-p.Balance)), "No number of cycles"
 	case pools.Passed:
-		st.Flag, st.Top, st.Money, st.Line = "Date passed", words.Full(*p.ByOn), new(money.Display(*p.GoalCents-p.Balance)), "to go"
+		st.Flag, st.Top, st.Money, st.Line = "Time is up", "since "+words.Day(s.Today, p.Ends()), new(money.Display(*p.GoalCents-p.Balance)), "to go"
 	case pools.Closed:
 		st.Top, st.Money, st.Line = "Closed "+words.Day(s.Today, *p.ClosedOn), new(money.Display(p.Balance)), "in it"
 	}
 	return st
 }
 
-func goalBy(s *book.State, p pools.Pool) string { return "Goal by " + words.Day(s.Today, *p.ByOn) }
+func goalIn(s *book.State, p pools.Pool) string {
+	return cyclesLeft(p) + ", until " + words.Day(s.Today, p.Ends())
+}
 
 func isIn(s *book.State, p pools.Pool) string {
 	if p.In == 0 {
-		return "Nothing put in. " + goalBy(s, p)
+		return "Nothing put in. " + goalIn(s, p)
 	}
-	return words.MYR(p.In) + " is in. " + goalBy(s, p)
+	return words.MYR(p.In) + " is in. " + goalIn(s, p)
 }
 
 func poolCycle(s *book.State, p pools.Pool, r pools.Row) PoolCycle {
@@ -239,7 +251,7 @@ func poolEntry(s *book.State, p pools.Pool, e models.PoolEntry) PoolEntry {
 }
 
 func PoolFormOf(s *book.State, p *pools.Pool) PoolForm {
-	f := PoolForm{Today: s.Today.String()}
+	var f PoolForm
 	if p == nil {
 		return f
 	}
@@ -248,17 +260,16 @@ func PoolFormOf(s *book.State, p *pools.Pool) PoolForm {
 		f.Fields.Goal = money.Display(*p.GoalCents)
 	}
 	if p.ByOn != nil {
-		f.Fields.By = p.ByOn.String()
+		f.Fields.Cycles = strconv.Itoa(p.Left())
 	}
 	return f
 }
 
-// PoolHintOf is what a goal and a date will ask for. It is empty while there is nothing
+// PoolHintOf is what a goal and a number of cycles will ask for. It is empty while there is nothing
 // to say, or a value cannot be read. p is nil for a new pool.
-func PoolHintOf(s *book.State, p *pools.Pool, f PoolFields) PoolHint {
+func PoolHintOf(s *book.State, p *pools.Pool, f PoolFields, cyclesWas string) PoolHint {
 	goal, err := pools.ReadGoal(f.Goal)
-	by, bad := date.Parse(f.By)
-	if err != nil || bad != nil || goal == nil || by.Before(s.Today) {
+	if err != nil || goal == nil {
 		return PoolHint{}
 	}
 	if p == nil {
@@ -271,11 +282,15 @@ func PoolHintOf(s *book.State, p *pools.Pool, f PoolFields) PoolHint {
 		empty := pools.New(models.Pool{CreatedOn: s.Today}, []models.PoolEntry{{Kind: models.Correction, Cents: start, Opening: true, OnDay: s.Today}}, nil, s.Day, s.Today)
 		p = &empty
 	}
-	planned := p.With(goal, &by)
+	by, err := p.ReadCycles(f.Cycles, cyclesWas)
+	if err != nil || by == nil {
+		return PoolHint{}
+	}
+	planned := p.With(goal, by)
 	if planned.Asked == 0 {
 		return PoolHint{}
 	}
-	h := PoolHint{Amount: money.Display(planned.Asked), Text: "to put in each cycle, for " + words.Count(planned.Left(), "cycle") + "."}
+	h := PoolHint{Amount: money.Display(planned.Asked), Text: "to put in each cycle, until " + words.Day(s.Today, planned.Ends()) + "."}
 	if planned.Left() == 1 {
 		h.Text = "to put in this cycle."
 	}

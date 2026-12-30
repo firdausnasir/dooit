@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The heading of what stands on the left on a desktop: one bill, one pool, or a form. The
+// The heading of what stands beside the list on a desktop: one bill, one pool, or a form. The
 // focus goes here after a link, see app.ts.
 import Back from '@/components/Back.vue';
 

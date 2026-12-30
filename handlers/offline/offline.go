@@ -23,7 +23,7 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	pages := []string{"/", "/bills", "/pools", "/settings"}
+	pages := []string{"/", "/pools", "/settings"}
 	for _, b := range s.Bills {
 		pages = append(pages, "/bills/"+strconv.FormatInt(b.ID, 10))
 	}

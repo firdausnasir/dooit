@@ -1,8 +1,8 @@
-// What a press on a pool does, the same on Home, on Pools and on one pool.
+// What a press on a pool does, the same under the bills, on Pools and on one pool.
 import { usePage } from '@inertiajs/vue3';
 import { act } from '@/lib/act';
 import { press } from '@/lib/settle';
-import type { HomeIndexProps, PoolRow, PoolsList, PoolsShowProps } from '@/types';
+import type { BillsIndexProps, PoolRow, PoolsList, PoolsShowProps } from '@/types';
 
 export const rowOf = (id: number) => `pool-${id}`;
 export const pathOf = (pool: PoolRow) => `/pools/${pool.id}`;
@@ -30,7 +30,7 @@ export async function askPool(pool: PoolRow): Promise<PoolRow> {
 
 /** The pool as the page shows it now. An open window reads it here, never from a copy. */
 export function findPool(id: number): PoolRow | undefined {
-    const { savings, list, pool } = usePage().props as unknown as Partial<HomeIndexProps & PoolsShowProps>;
+    const { savings, list, pool } = usePage().props as unknown as Partial<BillsIndexProps & PoolsShowProps>;
     const rows = [pool?.row, ...(savings?.rows ?? []), ...(list && 'ask' in list ? [...list.ask, ...list.others, ...list.closed] : [])];
     return rows.find((row) => row?.id === id);
 }

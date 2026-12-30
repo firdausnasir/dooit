@@ -5,6 +5,7 @@ package pools
 import (
 	"cmp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"go.laravel.com/date"
@@ -21,7 +22,7 @@ const (
 	NoGoal  State = "no-goal"
 	Reached State = "reached"
 	NoDate  State = "no-date"
-	Passed  State = "passed"
+	Passed  State = "passed" // its last cycle is over
 	Done    State = "done"
 	Skipped State = "skipped"
 	Put     State = "put" // something is still to put in this cycle
@@ -60,8 +61,8 @@ func New(p models.Pool, entries []models.PoolEntry, skips []models.PoolSkip, day
 			out.Skip = &out.Skips[i]
 		}
 	}
-	if p.GoalCents != nil && p.ByOn != nil && p.ClosedOn == nil && !p.ByOn.Before(today) {
-		out.Asked = Asked(*p.GoalCents, sum.Start, cycle.Left(day, today, *p.ByOn))
+	if p.GoalCents != nil && p.ByOn != nil && p.ClosedOn == nil {
+		out.Asked = Asked(*p.GoalCents, sum.Start, out.Left())
 	}
 	if out.State = out.state(); out.State == Put {
 		out.Still = out.Asked - out.In
@@ -124,7 +125,7 @@ func (p Pool) state() State {
 		return Reached
 	case p.ByOn == nil:
 		return NoDate
-	case p.ByOn.Before(p.today):
+	case p.Left() == 0:
 		return Passed
 	case p.In >= p.Asked:
 		return Done
@@ -137,12 +138,38 @@ func (p Pool) state() State {
 // Suggests tells whether the pool has an amount for this cycle, also when it is in.
 func (p Pool) Suggests() bool { return p.State == Put || p.State == Done || p.State == Skipped }
 
-// Left is how many cycles the rest of the goal is shared between.
+// Left is how many cycles the rest of the goal is shared between, with this one. A pool
+// ends with a cycle, so it does not matter on which day of it ByOn is.
 func (p Pool) Left() int {
 	if p.ByOn == nil {
 		return 0
 	}
 	return cycle.Left(p.day, p.today, *p.ByOn)
+}
+
+// Ends is the last day of the last cycle. The pool must have one.
+func (p Pool) Ends() date.Date { return cycle.Of(p.day, *p.ByOn).End }
+
+// ReadCycles reads how many cycles a pool has, with this one, as the last day of the last
+// of them. An answer that the owner did not change keeps the end that the pool has, also
+// when a new cycle began while the form was open.
+func (p Pool) ReadCycles(text, was string) (*date.Date, error) {
+	text = strings.TrimSpace(text)
+	switch {
+	case text == "":
+		return nil, nil
+	case text == was && p.ByOn != nil:
+		return p.ByOn, nil
+	}
+	n, err := strconv.Atoi(text)
+	if err != nil || n < 1 || n > mostCycles {
+		return nil, errCycles
+	}
+	last := p.Cycle
+	for range n - 1 {
+		last = last.Next(p.day)
+	}
+	return &last.End, nil
 }
 
 // With is the pool as another goal and another date would make it.

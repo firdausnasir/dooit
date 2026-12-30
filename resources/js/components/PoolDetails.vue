@@ -45,8 +45,8 @@ const ACTIONS: Record<PoolState, () => Action[]> = {
     },
     reached: () => [other('Add money'), shut],
     'no-goal': () => [other('Add money'), edit('Set a goal')],
-    'no-date': () => [other('Add money'), edit('Set a date')],
-    passed: () => [edit('Set a new date', true), other('Add money'), shut],
+    'no-date': () => [other('Add money'), edit('Set the cycles')],
+    passed: () => [edit('Add cycles', true), other('Add money'), shut],
     closed: () => [{ title: 'Reopen', press: () => void reopen(row.value) }],
 };
 const actions = computed(() => ACTIONS[row.value.state]());

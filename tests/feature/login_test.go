@@ -52,7 +52,7 @@ func logIn(client *laraveltest.Client, password string, remember bool) *webtest.
 
 var (
 	pages   = []string{"/", "/bills", "/bills/create", "/bills/1", "/bills/1/edit", "/pools", "/pools/create", "/pools/1", "/pools/1/edit", "/settings", "/nothing"}
-	answers = []string{"/api/offline", "/api/bill-hint?bill=1&due=2026-12-01", "/api/pool-hint?pool=1&goal=10&by=2027-12-01"}
+	answers = []string{"/api/offline", "/api/bill-hint?bill=1&due=2026-12-01", "/api/pool-hint?pool=1&goal=10&cycles=12"}
 )
 
 func TestGuests(t *testing.T) {
@@ -114,8 +114,8 @@ var changes = []struct {
 	{http.MethodPatch, "/bills/1/dues/2026-12-08", fields{"amount": "1", "paidOn": "2026-12-08"}},
 	{http.MethodPost, "/bills/1/dues/2026-12-08/not-paid", nil},
 	{http.MethodDelete, "/bills/1/dues/2026-12-08/not-paid", nil},
-	{http.MethodPost, "/pools", fields{"name": "Raya", "balance": "", "goal": "", "by": "", "key": formKey()}},
-	{http.MethodPut, "/pools/1", fields{"name": "Raya", "goal": "", "by": ""}},
+	{http.MethodPost, "/pools", fields{"name": "Raya", "balance": "", "goal": "", "cycles": "", "key": formKey()}},
+	{http.MethodPut, "/pools/1", fields{"name": "Raya", "goal": "", "cycles": ""}},
 	{http.MethodDelete, "/pools/1", nil},
 	{http.MethodPost, "/pools/1/amounts", fields{"amount": "5", "rest": false, "seen": "1.2026-12-25"}},
 	{http.MethodPatch, "/pools/1/amounts/1", fields{"amount": "5", "seen": "1.2026-12-25"}},
@@ -192,7 +192,7 @@ func TestLogin(t *testing.T) {
 	// page under the address of another page.
 	version := client.Get("/api/offline").AssertOK().JSON[map[string]any]()["version"].(string)
 	worker := bare.WithHeader("X-Inertia", "true").WithHeader("X-Inertia-Version", version).WithHeader("X-Requested-With", "XMLHttpRequest")
-	worker.Get("/bills").AssertOK().AssertHeader("X-Inertia", "true").AssertInertia("Bills/Index")
+	worker.Get("/pools").AssertOK().AssertHeader("X-Inertia", "true").AssertInertia("Pools/Index")
 
 	// Logging out ends it, and tells the browser to forget the pages it kept.
 	out := send(client, "/", http.MethodPost, "/logout", nil).AssertOK().AssertInertia("Auth/Login").AssertGuest()
@@ -201,7 +201,7 @@ func TestLogin(t *testing.T) {
 	}
 	bare.Get("/").AssertRedirect("/login")
 	client.Get("/api/offline").AssertUnauthorized()
-	worker.Get("/bills").AssertUnauthorized()
+	worker.Get("/pools").AssertUnauthorized()
 
 	// A remembered device comes back without the password, until any device logs out.
 	logIn(bare, secret, true).AssertRedirect("/").AssertCookiePresent("remember_web")

@@ -18,14 +18,6 @@ import (
 	"app/view"
 )
 
-func Index(r *web.Request) *web.Response {
-	s, err := state.Now(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-	return inertia.Render("Bills/Index", inertia.Props{"list": view.Bills(s)})
-}
-
 func Show(r *web.Request) *web.Response {
 	s, b, err := find(r)
 	if err != nil {
@@ -93,11 +85,10 @@ func Store(r *web.Request) *web.Response {
 		return state.After(r, err, view.Toast{})
 	}
 	s, b, err := save(r, 0, f.form())
-	next := "bills.index"
 	if f.Another {
-		next = "bills.create"
+		return state.To(r, err, view.BillSaved(b.Name, s), "bills.create")
 	}
-	return state.To(r, err, view.BillSaved(b.Name, s), next)
+	return state.ToBills(r, err, view.BillSaved(b.Name, s))
 }
 
 func Update(r *web.Request) *web.Response {
@@ -131,7 +122,7 @@ func Destroy(r *web.Request) *web.Response {
 		b, err = bills.Delete(ctx, id)
 		return err
 	})
-	return state.To(r, err, view.Deleted(b.Name), "bills.index")
+	return state.ToBills(r, err, view.Deleted(b.Name))
 }
 
 // Hint says what a form will do, while its dates are typed.
@@ -143,7 +134,8 @@ func Hint(r *web.Request) *web.Response {
 	q := r.URL.Query()
 	id, _ := strconv.ParseInt(q.Get("bill"), 10, 64) // none for a new bill
 	return web.JSON(view.BillHintOf(s, byID(s, id), bills.Form{
-		Fields: bills.Fields{Due: q.Get("due"), Repeat: q.Get("repeat"), Pays: models.Pays(q.Get("pays")), Ends: q.Get("ends")},
+		Fields: bills.Fields{Due: q.Get("due"), Repeat: q.Get("repeat"), Every: q.Get("every"), On: q["on"], Weekend: q.Get("weekend"),
+			Pays: models.Pays(q.Get("pays")), Ends: q.Get("ends"), Times: q.Get("times")},
 		DueWas: q.Get("dueWas"),
 	}))
 }

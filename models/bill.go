@@ -19,8 +19,18 @@ const (
 type Unit string
 
 const (
+	Day   Unit = "day"
 	Week  Unit = "week"
 	Month Unit = "month" // a year is twelve of them
+)
+
+// Weekend is where a due date goes that falls on a Saturday or a Sunday.
+type Weekend string
+
+const (
+	KeepWeekend   Weekend = "keep"
+	BeforeWeekend Weekend = "before" // the Friday
+	AfterWeekend  Weekend = "after"  // the Monday
 )
 
 // Bill is a bill or a subscription. Its due dates are worked out from StartsOn, see
@@ -37,8 +47,10 @@ type Bill struct {
 	Pays         Pays
 	RepeatUnit   Unit
 	RepeatEvery  int
-	StartsOn     date.Date
-	DueDay       int // 31 stays 31 when a short month moved the date
+	RepeatOn     *string // set days of a month, see bills.ReadDays. nil is DueDay
+	Weekend      Weekend
+	StartsOn     date.Date // before a weekend moves it
+	DueDay       int       // 31 stays 31 when a short month moved the date
 	EndsOn       *date.Date
 	Note         *string
 	CreatedAt    time.Time

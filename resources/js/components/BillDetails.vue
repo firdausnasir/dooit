@@ -45,7 +45,7 @@ const mark = computed(() => {
     </Rows>
 
     <Rows title="About">
-        <Row :icon="Repeat" :title="bill.row.repeats" small="Repeats" />
+        <Row :icon="Repeat" :title="bill.row.repeats" :small="bill.weekend || 'Repeats'" />
         <Row :icon="bill.howPaid === 'I tick it' ? Hand : Landmark" :title="bill.howPaid" small="How it is paid" />
         <Row v-if="bill.row.subscription" :icon="Tag" title="Subscription" />
         <Row v-if="bill.ends && !bill.ended" :icon="CalendarOff" :title="bill.ends" />

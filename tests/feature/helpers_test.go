@@ -163,9 +163,9 @@ func editForm(t testing.TB, client *laraveltest.Client, id int64, with fields) f
 	return f
 }
 
-func addPool(t testing.TB, client *laraveltest.Client, name, balance, goal, by string) int64 {
+func addPool(t testing.TB, client *laraveltest.Client, name, balance, goal, cycles string) int64 {
 	t.Helper()
-	saved(t, client, http.MethodPost, "/pools", fields{"name": name, "balance": balance, "goal": goal, "by": by, "key": formKey()})
+	saved(t, client, http.MethodPost, "/pools", fields{"name": name, "balance": balance, "goal": goal, "cycles": cycles, "key": formKey()})
 	return newest(t, client, "pools")
 }
 
@@ -181,17 +181,19 @@ func newest(t testing.TB, client *laraveltest.Client, table string) int64 {
 func billPath(id int64) string { return "/bills/" + strconv.FormatInt(id, 10) }
 func poolPath(id int64) string { return "/pools/" + strconv.FormatInt(id, 10) }
 
-func home(client *laraveltest.Client) view.HomePage {
-	page := client.Get("/").AssertOK().AssertInertia("Home/Index")
-	return view.HomePage{
-		Hero: page.Prop[view.Hero]("hero"), Left: page.Prop[view.Left]("left"), Cycle: page.Prop[view.CycleNow]("cycle"),
-		Overdue: page.Prop[[]view.BillRow]("overdue"), CatchUp: page.Prop[*view.CatchUp]("catchUp"), Next: page.Prop[[]view.BillRow]("next"),
-		More: page.Prop[int]("more"), Savings: page.Prop[view.Savings]("savings"), Auto: page.Prop[*view.AutoSum]("auto"),
-	}
+// homePage is the first screen: the bills, and the pools under them.
+type homePage struct {
+	view.BillsList
+	Savings view.Savings
+}
+
+func home(client *laraveltest.Client) homePage {
+	page := client.Get("/").AssertOK().AssertInertia("Bills/Index")
+	return homePage{page.Prop[view.BillsList]("list"), page.Prop[view.Savings]("savings")}
 }
 
 func billsList(client *laraveltest.Client) view.BillsList {
-	return client.Get("/bills").AssertOK().AssertInertia("Bills/Index").Prop[view.BillsList]("list")
+	return client.Get("/").AssertOK().AssertInertia("Bills/Index").Prop[view.BillsList]("list")
 }
 
 func billPage(client *laraveltest.Client, id int64) view.BillPage {
@@ -301,7 +303,7 @@ func seed(t testing.TB, client *laraveltest.Client) {
 	t.Helper()
 	owner := client.NewBrowser().ActingAs(&tests.Owner)
 	addBill(t, owner, "Water", "2026-12-08", nil)
-	addPool(t, owner, "Holiday", "500", "1200", "2027-07-20")
+	addPool(t, owner, "Holiday", "500", "1200", "7")
 }
 
 // moneyRows is every payment and every amount that is saved.

@@ -208,7 +208,7 @@ func (p replay) walk() (asked, full bool) {
 	for _, m := range p.moments() {
 		plan, ok := p.planAt(m)
 		today := cycle.DayOf(m)
-		if !ok || plan.Closed || plan.GoalCents == nil || plan.ByOn == nil || plan.ByOn.Before(today) {
+		if !ok || plan.Closed || plan.GoalCents == nil || plan.ByOn == nil || cycle.Left(p.day, today, *plan.ByOn) == 0 {
 			continue
 		}
 		sum := pools.Add(of(p.entries, func(e models.PoolEntry) bool { return !e.MadeAt.After(m) }), p.cycle)

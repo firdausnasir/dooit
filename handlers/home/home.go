@@ -1,4 +1,4 @@
-// Package home is the first screen: what is left to pay, and what to put in.
+// Package home is the first screen: the bills, and under them what to put in.
 package home
 
 import (
@@ -16,11 +16,10 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	if len(s.Bills)+len(s.Pools) == 0 {
-		return inertia.Render("Home/First", inertia.Props{"cycle": view.HomeFirst(s)})
+		return inertia.Render("Home/First", inertia.Props{"cycle": view.First(s)})
 	}
-	h := view.Home(s)
-	return inertia.Render("Home/Index", inertia.Props{
-		"hero": h.Hero, "left": h.Left, "cycle": h.Cycle, "overdue": h.Overdue, "catchUp": h.CatchUp,
-		"next": h.Next, "more": h.More, "savings": h.Savings, "auto": h.Auto,
-	})
+	return inertia.Render("Bills/Index", inertia.Props{"list": view.Bills(s), "savings": view.SavingsOf(s)})
 }
+
+// Moved is the address that the bills had before they became the first screen.
+func Moved(*web.Request) *web.Response { return web.Redirect("/") }

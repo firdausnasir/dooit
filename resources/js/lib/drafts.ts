@@ -7,8 +7,8 @@ export interface Draft<T> {
     fields: T;
     /** One for each new form, so that a form sent twice is one bill. */
     key: string;
-    /** The due date that an edit was opened with. */
-    dueWas: string;
+    /** What an edit was opened with: the due date of a bill, or the cycles of a pool. */
+    was: string;
 }
 
 const START = 'draft:';
@@ -28,9 +28,9 @@ function stored<T>(name: string): Draft<T> | null {
  * The fields of one form, with its draft on top when there is one. name is "bill:new" or
  * "pool:12", and start gives what the server sent.
  */
-export function useDraft<T extends object>(name: string, start: () => { fields: T; dueWas?: string }) {
+export function useDraft<T extends object>(name: string, start: () => { fields: T; was?: string }) {
     const at = START + name;
-    const fresh = (): Draft<T> => ({ fields: { ...start().fields }, key: newKey(), dueWas: start().dueWas ?? '' });
+    const fresh = (): Draft<T> => ({ fields: { ...start().fields }, key: newKey(), was: start().was ?? '' });
     const kept = stored<T>(at);
     const draft = ref(fresh()) as Ref<Draft<T>>;
     if (kept) draft.value = { ...draft.value, ...kept, fields: { ...draft.value.fields, ...kept.fields } };

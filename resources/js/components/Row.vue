@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The one row of every list. to opens a page, out another website, and a press listener
 // does something. What the row can do besides, a tick or a button, goes in the action
-// slot: it stands outside the link, always at the right end. The arrow then moves to the
+// slot: it stands outside the link, always at the right end. lead takes the place of the
+// icon. The arrow then moves to the
 // name, because the right end belongs to the action.
 import { Link } from '@inertiajs/vue3';
 import { ChevronRight, ExternalLink } from '@lucide/vue';
@@ -27,14 +28,15 @@ const extra = computed(() => {
             :is="as"
             v-bind="extra"
             class="flex min-w-0 flex-1 items-center gap-3 py-2.5 pl-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
-            :class="[$slots.action ? 'min-h-18 pr-2' : strong ? 'min-h-14 pr-4' : 'min-h-16 pr-4', { 'hover:bg-accent active:bg-accent': as !== 'div' && !off }]"
+            :class="[$slots.action ? 'min-h-16 pr-2' : strong ? 'min-h-14 pr-4' : 'min-h-16 pr-4', { 'hover:bg-accent active:bg-accent': as !== 'div' && !off }]"
             @click="$emit('press')"
         >
             <span v-if="icon" class="grid size-10 shrink-0 place-items-center rounded-[0.85rem] bg-muted text-foreground">
                 <component :is="icon" class="size-4.5" aria-hidden="true" />
             </span>
+            <slot name="lead" />
             <span class="min-w-0 flex-1">
-                <span class="block leading-snug wrap-anywhere" :class="strong ? 'text-[15px] font-semibold' : $slots.action ? 'text-base font-medium' : 'text-base'">
+                <span class="block leading-snug wrap-anywhere" :class="strong ? 'text-[15px] font-semibold' : $slots.action ? 'text-[15px] font-medium lg:text-base' : 'text-base'">
                     <Name v-if="$slots.action && to" :name="title" />
                     <template v-else>{{ title }}</template>
                 </span>

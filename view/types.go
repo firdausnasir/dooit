@@ -71,8 +71,10 @@ type BillRow struct {
 	ID           int64   `json:"id"`
 	Name         string  `json:"name"`
 	Subscription bool    `json:"subscription"`
+	ByItself     bool    `json:"byItself"` // still to come, and nothing to tick
 	Repeats      string  `json:"repeats"`
 	Amount       *string `json:"amount"` // nil varies
+	Tile         *Tile   `json:"tile"`   // nil when it is done or ended
 	When         string  `json:"when"`
 	Date         string  `json:"date"`
 	Day          string  `json:"day"`
@@ -82,6 +84,13 @@ type BillRow struct {
 	Tick         *Tick   `json:"tick"`
 	Undo         *Change `json:"undo"`
 	NotPaid      *Change `json:"notPaid"`
+}
+
+// Tile is a due date as a leaf of a calendar. Week is empty when the date is far away.
+type Tile struct {
+	Month string `json:"month"`
+	Day   string `json:"day"`
+	Week  string `json:"week"`
 }
 
 type CatchUp struct {
@@ -104,16 +113,9 @@ type BillsList struct {
 	Overdue []BillRow `json:"overdue"`
 	CatchUp *CatchUp  `json:"catchUp"`
 	Next    []BillRow `json:"next"`
-	Later   []BillRow `json:"later"`
-	Auto    AutoBills `json:"auto"`
-	Paid    []BillRow `json:"paid"`
+	Ahead   []BillRow `json:"ahead"`
+	Done    []BillRow `json:"done"`
 	Ended   []BillRow `json:"ended"`
-}
-
-type AutoBills struct {
-	Assumed []BillRow `json:"assumed"`
-	Coming  []BillRow `json:"coming"`
-	First   string    `json:"first"`
 }
 
 type Payment struct {
@@ -137,6 +139,7 @@ type BillPage struct {
 	Stage    BillStage `json:"stage"`
 	Payments []Payment `json:"payments"`
 	HowPaid  string    `json:"howPaid"`
+	Weekend  string    `json:"weekend"`
 	Ends     string    `json:"ends"`
 	Ended    bool      `json:"ended"`
 	Note     *Note     `json:"note"`
@@ -164,20 +167,16 @@ type BillForm struct {
 	DueMin  string       `json:"dueMin"`
 	DueMax  string       `json:"dueMax"`
 	Today   string       `json:"today"`
-	Repeats []Option     `json:"repeats"`
 	Saved   string       `json:"saved"`
 	Deletes string       `json:"deletes"`
-}
-
-type Option struct {
-	Value string `json:"value"`
-	Label string `json:"label"`
 }
 
 type BillHint struct {
 	Flag     string `json:"flag"`
 	Text     string `json:"text"`
 	Replaces string `json:"replaces"`
+	Dates    string `json:"dates"`
+	Last     string `json:"last"` // empty when Dates has it, or there is none
 }
 
 type PoolRow struct {
@@ -186,7 +185,7 @@ type PoolRow struct {
 	State   pools.State `json:"state"`
 	Seen    string      `json:"seen"`
 	Asks    *string     `json:"asks"`
-	By      string      `json:"by"`
+	Cycles  string      `json:"cycles"`
 	PartIn  string      `json:"partIn"`
 	Says    string      `json:"says"`
 	Balance string      `json:"balance"`
@@ -247,13 +246,12 @@ type PoolFields struct {
 	Name    string `json:"name"`
 	Balance string `json:"balance"` // only for a new pool
 	Goal    string `json:"goal"`
-	By      string `json:"by"`
+	Cycles  string `json:"cycles"`
 }
 
 type PoolForm struct {
 	ID      *int64     `json:"id"`
 	Fields  PoolFields `json:"fields"`
-	Today   string     `json:"today"`
 	Deletes string     `json:"deletes"`
 }
 
@@ -262,29 +260,12 @@ type PoolHint struct {
 	Text   string `json:"text"`
 }
 
-type HomePage struct {
-	Hero    Hero      `json:"hero"`
-	Left    Left      `json:"left"`
-	Cycle   CycleNow  `json:"cycle"`
-	Overdue []BillRow `json:"overdue"`
-	CatchUp *CatchUp  `json:"catchUp"`
-	Next    []BillRow `json:"next"`
-	More    int       `json:"more"`
-	Savings Savings   `json:"savings"`
-	Auto    *AutoSum  `json:"auto"` // nil without a bill that pays by itself
-}
-
 type Savings struct {
 	Kind  string    `json:"kind"`
 	Total *string   `json:"total"`
 	Pools int       `json:"pools"`
 	Rows  []PoolRow `json:"rows"`
 	More  int       `json:"more"` // active pools that are not in Rows
-}
-
-type AutoSum struct {
-	Assumed int `json:"assumed"`
-	All     int `json:"all"`
 }
 
 type SettingsPage struct {

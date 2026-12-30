@@ -1,8 +1,8 @@
-// What a press on a bill does, the same on Home, on Bills and on one bill.
+// What a press on a bill does, the same in the list and on one bill.
 import { act } from '@/lib/act';
 import { show } from '@/lib/dialogs';
 import { press } from '@/lib/settle';
-import type { BillsList, CatchUp, Tick } from '@/types';
+import type { BillRow, BillsList, CatchUp, Tick } from '@/types';
 
 export const rowOf = (id: number) => `bill-${id}`;
 
@@ -16,8 +16,12 @@ export function pay(name: string, tick: Tick) {
 
 export const catchUpAll = ({ groups }: CatchUp) => show({ kind: 'mark', title: 'Catch up', groups });
 
-/** Next to the bills that are due after this cycle. */
-export const EARLY = 'Paid one early? Tick it.';
+/** Next to the bills that are coming up. */
+export const EARLY = 'Paid early? Tick it';
+
+/** Above the bills that Dooit takes for paid. */
+export const BANK = 'Dooit cannot see your bank, so it assumes. If one did not go through, press Not paid?';
+export const assumedIn = (rows: BillRow[]) => rows.filter((row) => row.notPaid).length;
 
 /** Whether there is any bill at all, an ended one too. */
-export const hasBills = ({ overdue, next, later, auto, paid, ended }: BillsList) => [overdue, next, later, auto.assumed, auto.coming, paid, ended].some((rows) => rows.length);
+export const hasBills = ({ overdue, next, ahead, done, ended }: BillsList) => [overdue, next, ahead, done, ended].some((rows) => rows.length);

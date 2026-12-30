@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The one press on a pool. It holds the amount that it records, in the words of something
-// already done, and has an outline like the open ring: something is waiting. A pool that
+// already done, and has an outline like the open ring: something is waiting. quiet: it stands
+// under the bills, and the rings of the bills are what has to be seen first. A pool that
 // asks for nothing has "Add" in the same place, which asks for the amount.
 import { Check } from '@lucide/vue';
 import { computed } from 'vue';
@@ -11,7 +12,7 @@ import { putIn, rowOf } from '@/lib/pools';
 import { pressed } from '@/lib/settle';
 import type { PoolRow } from '@/types';
 
-const props = defineProps<{ pool: PoolRow }>();
+const props = defineProps<{ pool: PoolRow; quiet?: boolean }>();
 const off = useOff();
 
 const done = computed(() => !!props.pool.asks && pressed.value.includes(rowOf(props.pool.id)));
@@ -22,7 +23,7 @@ const label = computed(() => {
 });
 const variant = computed(() => {
     if (done.value) return 'neon';
-    return props.pool.asks ? 'ring' : 'secondary';
+    return props.pool.asks && !props.quiet ? 'ring' : 'secondary';
 });
 const press = () => (props.pool.asks ? putIn(props.pool) : show({ kind: 'put', pool: props.pool }));
 </script>

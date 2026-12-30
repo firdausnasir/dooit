@@ -227,3 +227,50 @@ func TestStartAgain(t *testing.T) {
 		}
 	}
 }
+
+// The update that lets bills repeat freely makes their table again. Every bill, and every
+// payment that belongs to one, is there after it.
+func TestUpdateKeepsBillsAndPayments(t *testing.T) {
+	s := newServer(t)
+	options := bootstrap.Options()
+	options.Migrations = migrations.All[:4]
+	old := laraveltest.New(t, options, s.env())
+	old.Command("migrate --force").AssertSuccessful()
+	run(t, old, `INSERT INTO bills (id, form_key, name, amount_cents, currency, subscription, pays, repeat_unit, repeat_every, starts_on, due_day, ends_on, note, created_at, updated_at) VALUES
+		(1, 'a', 'Water', 4000, 'MYR', 0, 'tick', 'month', 1, '2026-10-31', 31, NULL, NULL, '2026-10-01', '2026-10-01'),
+		(2, 'b', 'Tuition', NULL, 'MYR', 1, 'auto', 'week', 1, '2026-12-25', 25, NULL, 'a note', '2026-10-01', '2026-10-01'),
+		(3, 'c', 'Tax', 9000, 'MYR', 0, 'tick', 'month', 12, '2027-03-18', 18, '2030-03-18', NULL, '2026-10-01', '2026-10-01')`)
+	run(t, old, `INSERT INTO dues (id, bill_id, due_on, status, amount_cents, currency, paid_on, ticked_at, batch, by_itself, created_at, updated_at) VALUES
+		(1, 1, '2026-10-31', 'paid', 4000, 'MYR', '2026-10-31', '2026-10-31 04:00:00', 'x', 0, '2026-10-31', '2026-10-31')`)
+	const columns = `id, form_key, name, amount_cents, currency, subscription, pays, repeat_unit, repeat_every, starts_on, due_day, ends_on, note, created_at, updated_at`
+	kept := func(client *laraveltest.Client) string {
+		text := ""
+		for _, sql := range []string{`SELECT json_group_array(json_array(` + columns + `)) FROM bills`, `SELECT json_group_array(json_array(id, bill_id, due_on, status, amount_cents, paid_on, ticked_at, batch)) FROM dues`} {
+			row, err := db.SelectOne[string](client.Context(), sql)
+			if err != nil {
+				t.Fatal(err)
+			}
+			text += row + "\n"
+		}
+		return text
+	}
+	want := kept(old)
+
+	client := s.start(t).ActingAs(&tests.Owner)
+	if got := kept(client); got != want {
+		t.Errorf("after the update:\n%s\nwant\n%s", got, want)
+	}
+	client.AssertDatabaseCount("bills", 3).AssertDatabaseCount("dues", 1).AssertDatabaseHas("bills", db.Values{"id": 1, "weekend": "keep", "repeat_on": nil})
+	travel(t, client, today)
+	for id, want := range map[int64]string{1: "Monthly", 2: "Weekly", 3: "Yearly"} {
+		if got := billPage(client, id).Row.Repeats; got != want {
+			t.Errorf("bill %d repeats %q, want %q", id, got, want)
+		}
+	}
+	// A payment still goes away with its bill, and a payment without a bill is refused.
+	saved(t, client, http.MethodDelete, "/bills/1", nil)
+	client.AssertDatabaseEmpty("dues")
+	if _, err := db.Exec(client.Context(), `INSERT INTO dues (bill_id, due_on, status, currency, by_itself) VALUES (99, '2026-10-31', 'unpaid', 'MYR', 0)`); err == nil {
+		t.Error("a payment without a bill was saved")
+	}
+}

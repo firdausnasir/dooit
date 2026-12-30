@@ -17,6 +17,7 @@ Dooit is a Laravel for Go application with a Vue and Inertia interface. It lists
 - `owner/`: the one account that may log in, with a password or a passkey.
 - `models/`, `database/migrations/`, `services/`, `commands/`: as in every Laravel for Go application.
 - `support/`: money, words for dates and amounts, reasons for the owner, security headers, compression and the built files.
+- `handlers/home/`: the first screen, at `/`: every bill, and the pools under them. There is no other list of bills. `/bills` leads to it.
 - `resources/js/`, `resources/css/`: the interface. Its build goes to `public/build`.
 - `resources/js/components/ui/`: shadcn-vue parts, from its command line tool.
 - `public/`: files that keep their name, with the service worker `sw.js`.
@@ -37,7 +38,9 @@ Dooit is a Laravel for Go application with a Vue and Inertia interface. It lists
 - Names, notes and amounts are private. Never log them, and never put real ones in a test.
 - A date is a calendar date in Malaysia: take today from `cycle.Today`. A moment, such as `ticked_at`, is UTC.
 - Every change to what the screens show goes through `book.Book.Write`, or the app keeps showing the old numbers. A handler calls it through `state.Write`.
-- Due dates are worked out from the bill. Only a date that something happened to has a row in `dues`, so do not count unpaid dates with SQL. An edit first writes down the payments that were assumed (`settle`), because it must never change the past.
+- Due dates are worked out from the bill. A repeat is a number of days, weeks or months, with set days of a month in `repeat_on` and what a weekend does in `weekend`. `starts_on` and `due_day` are the plain dates, before a weekend moves them (`bills/schedule.go`). An end after a number of times is saved as a date. Only a date that something happened to has a row in `dues`, so do not count unpaid dates with SQL. An edit first writes down the payments that were assumed (`settle`), because it must never change the past.
+- The end of a cycle must never hide a bill. `view.Bills` puts the next date of every bill that is done, or due later, in `ahead`.
+- A pool counts in cycles, never in days. The owner gives a number of cycles, and `by_on` is only the last day of the last one: a pool is over when that cycle is, whatever day `by_on` is on.
 - Every change to a pool raises its version, and every request that puts money in, changes an amount, corrects the balance or skips sends `seen`: the version and the cycle that the screen showed. An old `seen` is refused and changes nothing. A row of a pool is marked as gone, not deleted, so that Undo is exact.
 - A request can arrive twice. A new bill or pool carries a form key, and a tick has a unique index, so the second one adds nothing.
 - Undo comes from the server, in the message: `toast.undo` is the request that takes the change back.

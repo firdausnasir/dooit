@@ -18,6 +18,6 @@ const text = computed(() => {
 <template>
     <Head :title="text.title" />
     <div class="pt-6 lg:pt-0">
-        <Nothing :title="text.title" :text="text.more" heading><LinkButton href="/" size="lg">Go to Home</LinkButton></Nothing>
+        <Nothing :title="text.title" :text="text.more" heading><LinkButton href="/" size="lg">Go to your bills</LinkButton></Nothing>
     </div>
 </template>

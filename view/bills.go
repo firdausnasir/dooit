@@ -2,9 +2,9 @@ package view
 
 import (
 	"cmp"
-	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 
 	"go.laravel.com/date"
 
@@ -35,25 +35,29 @@ type placed struct {
 	bill bills.Bill
 }
 
-// groups is every bill in its place. A bill is in one place only.
-type groups struct{ overdue, next, later, assumed, coming, paid, ended []placed }
+// groups is every bill in its place. What is done in this cycle is in ahead too, with
+// its next date: the end of a cycle must never hide a bill that is due the day after.
+type groups struct{ overdue, next, ahead, done, ended []placed }
 
 func place(s *book.State) groups {
 	var g groups
 	for _, b := range s.Bills {
 		p, list := placeOne(s, b, &g)
 		*list = append(*list, p)
+		if next, ok := b.Coming(); ok && list == &g.done {
+			g.ahead = append(g.ahead, ahead(s, b, next))
+		}
 	}
 	byDay := func(a, b placed) int {
 		return cmp.Or(b.at.DaysUntil(a.at), bills.ByName(a.Name, b.Name), cmp.Compare(a.ID, b.ID))
 	}
-	for _, list := range [][]placed{g.overdue, g.next, g.later, g.assumed, g.coming} {
+	for _, list := range [][]placed{g.overdue, g.next, g.ahead} {
 		slices.SortFunc(list, byDay)
 	}
 	newest := func(a, b placed) int {
 		return cmp.Or(a.at.DaysUntil(b.at), bills.ByName(a.Name, b.Name), cmp.Compare(a.ID, b.ID))
 	}
-	slices.SortFunc(g.paid, newest)
+	slices.SortFunc(g.done, newest)
 	slices.SortFunc(g.ended, newest)
 	return g
 }
@@ -67,18 +71,19 @@ func placeOne(s *book.State, b bills.Bill, g *groups) (placed, *[]placed) {
 		}
 		return p, &g.next
 	case bills.GroupLater:
-		return later(s, b), &g.later
+		next, _ := b.Coming()
+		return ahead(s, b, next), &g.ahead
 	case bills.GroupPaid:
-		return paid(s, b), &g.paid
+		return paid(s, b), &g.done
 	case bills.GroupByItself:
 		if past, ok := pastIn(b, s.Cycle); ok {
-			return byItself(s, b, past), &g.assumed
+			return byItself(s, b, past), &g.done
 		}
 		if next, ok := b.Coming(); ok {
-			return coming(s, b, next), &g.coming
+			return ahead(s, b, next), &g.ahead
 		}
 		if all := b.Past(); len(all) > 0 {
-			return byItself(s, b, all[0]), &g.assumed
+			return byItself(s, b, all[0]), &g.done
 		}
 	}
 	return ended(s, b), &g.ended
@@ -89,23 +94,38 @@ func row(b bills.Bill) BillRow {
 }
 
 func repeats(b models.Bill) string {
-	switch {
-	case b.EndsOn != nil && *b.EndsOn == b.StartsOn:
+	if bills.Once(b) {
 		return "Once"
-	case b.RepeatUnit == models.Week:
-		return "Weekly"
-	case b.RepeatEvery == 1:
-		return "Monthly"
-	case b.RepeatEvery == 12:
-		return "Yearly"
 	}
-	return "Every " + strconv.Itoa(b.RepeatEvery) + " months"
+	every, unit := b.RepeatEvery, string(b.RepeatUnit)
+	if b.RepeatUnit == models.Month && every%12 == 0 {
+		every, unit = every/12, "year"
+	}
+	text := map[string]string{"day": "Daily", "week": "Weekly", "month": "Monthly", "year": "Yearly"}[unit]
+	if every > 1 {
+		text = "Every " + words.Count(every, unit)
+	}
+	if days := bills.Days(b); len(days) > 0 {
+		text += ", " + words.And(days)
+	}
+	return text
+}
+
+// weekend is what happens to a date on a Saturday or a Sunday, when something does.
+func weekend(b models.Bill) string {
+	switch b.Weekend {
+	case models.BeforeWeekend:
+		return "On a weekend, the Friday before"
+	case models.AfterWeekend:
+		return "On a weekend, the Monday after"
+	}
+	return ""
 }
 
 func toPay(s *book.State, b bills.Bill) placed {
 	waiting, overdue := b.ToTick(s.Cycle.End), b.Overdue()
 	p := placed{row(b), waiting[0].On, b}
-	p.Amount, p.Tick = amount(waiting[0].Cents), tick(s, b)
+	p.Amount, p.Tick, p.Tile = amount(waiting[0].Cents), tick(s, b), tile(s.Today, waiting[0].On)
 	switch {
 	case len(overdue) == 0:
 		p.When, p.Date, p.Day = soon(s.Today, waiting[0].On)
@@ -140,17 +160,21 @@ func soon(today, d date.Date) (when, long, short string) {
 	return words.Away(today, d), words.Weekday(today, d), words.Day(today, d)
 }
 
-func later(s *book.State, b bills.Bill) placed {
-	next, _ := b.Coming()
-	p := placed{row(b), next.On, b}
-	p.When, p.Date, p.Day = soon(s.Today, next.On)
-	p.Tick = tick(s, b)
-	return p
+func tile(today, d date.Date) *Tile {
+	t := &Tile{Month: d.Format("Jan"), Day: d.Format("2")}
+	if today.DaysUntil(d) <= 31 {
+		t.Week = d.Format("Mon")
+	}
+	return t
 }
 
-func coming(s *book.State, b bills.Bill, next bills.Date) placed {
+// ahead is the next date of a bill that has nothing to pay in this cycle. One that he
+// ticks himself can be ticked early.
+func ahead(s *book.State, b bills.Bill, next bills.Date) placed {
 	p := placed{row(b), next.On, b}
 	p.When, p.Date, p.Day = soon(s.Today, next.On)
+	p.Tile, p.Tick = tile(s.Today, next.On), tick(s, b)
+	p.ByItself = p.Tick == nil
 	return p
 }
 
@@ -159,9 +183,6 @@ func paid(s *book.State, b bills.Bill) placed {
 	p := placed{row(b), cycle.DayOf(*latest.TickedAt), b}
 	p.Amount, p.Undo = amount(latest.Cents), undoTick(b, latest)
 	p.Date = paidText(s.Today, latest)
-	if next, ok := b.Coming(); ok {
-		p.Date += ", next " + words.Day(s.Today, next.On)
-	}
 	p.Day = p.Date
 	return p
 }
@@ -279,14 +300,38 @@ func last(b bills.Bill, dates []bills.Date) string {
 	return ""
 }
 
+// near is how many days ahead he hears about the next bills when this cycle is clear.
+const near = 7
+
+// window is what the count and its money are about: this cycle or, once nothing is left
+// in it, the bills that are due in the days right after it.
+func window(s *book.State) (total bills.Total, after bool) {
+	total = bills.Sum(s.Bills, s.Cycle)
+	end := s.Today.AddDays(near)
+	if total.Bills > 0 || !end.After(s.Cycle.End) {
+		return total, false
+	}
+	total = bills.Sum(s.Bills, cycle.Cycle{Start: s.Cycle.Start, End: end})
+	return total, total.Bills > 0
+}
+
 func hero(s *book.State) Hero {
 	h := Hero{Kind: "none", Digits: 1, Mood: Calm, Words: [2]string{"No bills yet", "Add the first one"}}
 	if len(s.Bills) == 0 {
 		return h
 	}
-	total, until := bills.Sum(s.Bills, s.Cycle), "until "+words.Day(s.Today, s.Cycle.End)
+	total, after := window(s)
+	until := "until " + words.Day(s.Today, s.Cycle.End)
 	h.Count, h.Digits = total.Bills, digits(s, total.Bills)
 	switch {
+	case after:
+		h.Kind, h.Words = "soon", [2]string{"bills due", "soon"}
+		if total.Bills == 1 {
+			h.Words[0] = "bill due"
+		}
+		if next, ok := nextToTick(s); ok {
+			h.Lead, h.Line = words.Away(s.Today, next), words.Weekday(s.Today, next)
+		}
 	case total.Bills > 0:
 		h.Kind, h.Words, h.Line = "left", [2]string{"bills left", "to pay"}, until
 		if total.Bills == 1 {
@@ -340,7 +385,7 @@ func nextToTick(s *book.State) (date.Date, bool) {
 }
 
 func left(s *book.State) Left {
-	total := bills.Sum(s.Bills, s.Cycle)
+	total, _ := window(s)
 	out := Left{Vary: words.Vary(total.Vary, total.Known)}
 	if total.Known {
 		out.Sum = new(money.Display(total.Cents))
@@ -370,24 +415,20 @@ func rows(list []placed) []BillRow {
 	return out
 }
 
-// Bills is the list on Bills, and beside a bill or its form.
+// Bills is the list of every bill, and it stands beside a bill or its form too.
 func Bills(s *book.State) BillsList {
 	g := place(s)
-	list := BillsList{
-		Hero: hero(s), Left: left(s), Cycle: cycleNow(s), Overdue: rows(g.overdue), CatchUp: catchUp(s, g.overdue), Next: rows(g.next), Later: rows(g.later),
-		Auto: AutoBills{Assumed: rows(g.assumed), Coming: rows(g.coming)}, Paid: rows(g.paid), Ended: rows(g.ended),
+	return BillsList{
+		Hero: hero(s), Left: left(s), Cycle: cycleNow(s), Overdue: rows(g.overdue), CatchUp: catchUp(s, g.overdue),
+		Next: rows(g.next), Ahead: rows(g.ahead), Done: rows(g.done), Ended: rows(g.ended),
 	}
-	if len(g.coming) > 0 {
-		list.Auto.First = g.coming[0].Name + ", " + g.coming[0].Day
-	}
-	return list
 }
 
 // Bill is one bill, by itself.
 func Bill(s *book.State, b bills.Bill) BillPage {
 	p, _ := placeOne(s, b, &groups{})
 	past := b.Past()
-	page := BillPage{Row: p.BillRow, Stage: billStage(s, b), Payments: make([]Payment, len(past)), HowPaid: "I tick it", Ended: !isActive(s, b), Note: note(b.Note)}
+	page := BillPage{Row: p.BillRow, Stage: billStage(s, b), Payments: make([]Payment, len(past)), HowPaid: "I tick it", Weekend: weekend(b.Bill), Ended: !isActive(s, b), Note: note(b.Note)}
 	if b.Pays == models.Itself {
 		page.HowPaid = "Pays by itself"
 	}
@@ -505,7 +546,8 @@ func undoNotPaid(b bills.Bill, c cycle.Cycle) *Change {
 // BillFormOf is an empty form, or the one of a bill.
 func BillFormOf(s *book.State, b *bills.Bill) BillForm {
 	first, last := bills.DueRange(s.Today)
-	f := BillForm{Fields: bills.Fields{Repeat: "month", Pays: models.ByTick}, DueMin: first.String(), DueMax: last.String(), Today: s.Today.String(), Repeats: repeatOptions()}
+	f := BillForm{DueMin: first.String(), DueMax: last.String(), Today: s.Today.String()}
+	f.Fields = bills.Fields{Repeat: "month", Every: "1", On: []string{}, Weekend: string(models.KeepWeekend), Pays: models.ByTick}
 	if b == nil {
 		if len(s.Bills) > 0 {
 			f.Saved = Saved(s)
@@ -517,11 +559,12 @@ func BillFormOf(s *book.State, b *bills.Bill) BillForm {
 		f.DueMin = due.String()
 	}
 	f.ID, f.DueWas = &b.ID, due.String()
-	f.Fields = bills.Fields{Name: b.Name, Due: f.DueWas, Repeat: bills.Repeat(b.Bill), Pays: b.Pays, Subscription: b.Subscription}
+	f.Fields = bills.Fields{Name: b.Name, Due: f.DueWas, Pays: b.Pays, Subscription: b.Subscription}
+	f.Fields.RepeatOf(b.Bill)
 	if b.AmountCents != nil {
 		f.Fields.Amount = money.Display(*b.AmountCents)
 	}
-	if b.EndsOn != nil {
+	if b.EndsOn != nil && !bills.Once(b.Bill) {
 		f.Fields.Ends = b.EndsOn.String()
 	}
 	if b.Note != nil {
@@ -537,14 +580,21 @@ func BillFormOf(s *book.State, b *bills.Bill) BillForm {
 // Saved is how many bills there are.
 func Saved(s *book.State) string { return words.Count(len(s.Bills), "bill") + " saved" }
 
-func repeatOptions() []Option {
-	out := []Option{{"week", "Every week"}, {"month", "Every month"}}
-	for n := 2; n <= 24; n++ {
-		if n != 12 {
-			out = append(out, Option{strconv.Itoa(n), fmt.Sprintf("Every %d months", n)})
-		}
+// upcoming is the first dates that a form gives, and the last one when it ends.
+func upcoming(s *book.State, b *bills.Bill, f bills.Form) (first, last string) {
+	const shown = 4
+	planned, from, ok := bills.Planned(s.Today, b, f)
+	if !ok {
+		return "", ""
 	}
-	return append(out, Option{"year", "Every year"})
+	var days []string
+	for d, more := bills.Next(planned, from); more && len(days) < shown; d, more = bills.Next(planned, d.AddDays(1)) {
+		days = append(days, words.Weekday(s.Today, d))
+	}
+	if planned.EndsOn != nil && len(days) == shown {
+		last = words.Day(s.Today, bills.Last(planned))
+	}
+	return strings.Join(days, ", "), last
 }
 
 // BillHintOf says what a form will do when it is saved. It is empty while a value cannot
@@ -565,6 +615,7 @@ func BillHintOf(s *book.State, b *bills.Bill, f bills.Form) BillHint {
 			h.Replaces = strconv.Itoa(n) + " overdue dates go away when you save"
 		}
 	}
+	h.Dates, h.Last = upcoming(s, b, f)
 	if !due.Before(s.Today) {
 		return h
 	}
