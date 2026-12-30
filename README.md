@@ -101,6 +101,7 @@ the menu of Chrome on Android. It then opens full screen, and:
   tap the amount in the app.
 - With a goal and a date, a pool asks for the same amount in every cycle that is left. Put in
   less, more, or skip a cycle, and the cycles after it are worked out again.
+  After a skip, the app says what the next cycle will ask for.
 - Correct the balance when the real one is different, for example after you took money out.
 - A pool without a goal or a date only keeps its balance.
 - Every message has an Undo. Later on, remove an amount in the history of the pool.

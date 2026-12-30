@@ -168,6 +168,12 @@ func (p Pool) ReadBy(text string) (*date.Date, error) {
 	return &by, nil
 }
 
+// NextAsks is what the next cycle will ask for when nothing changes until then. It is
+// zero when no cycle is left after this one.
+func (p Pool) NextAsks() int64 {
+	return New(p.Pool, p.Entries, p.Skips, p.day, p.Cycle.Next(p.day).Start).Asked
+}
+
 // With is the pool as another goal and another date would make it.
 func (p Pool) With(goal *int64, by *date.Date) Pool {
 	changed := p.Pool

@@ -126,6 +126,12 @@ func poolStage(s *book.State, p pools.Pool) PoolStage {
 		st.Mood, st.Word, st.Line = Less, "Done", isIn(s, p)
 	case pools.Skipped:
 		st.Word, st.Line = "Skipped", isIn(s, p)
+		if next := nextCycle(p); next != "" {
+			st.Line = next + ". " + goalIn(s, p)
+			if p.In > 0 {
+				st.Line = words.MYR(p.In) + " is in. " + st.Line
+			}
+		}
 	case pools.Reached:
 		st.Mood, st.Top, st.Word, st.Line = Less, "This pool", "Goal reached", words.MYR(p.Balance)+" is in it"
 	case pools.NoGoal:
@@ -149,6 +155,14 @@ func isIn(s *book.State, p pools.Pool) string {
 		return "Nothing put in. " + goalIn(s, p)
 	}
 	return words.MYR(p.In) + " is in. " + goalIn(s, p)
+}
+
+// nextCycle says what a skip does to the next cycle. It is empty in the last one.
+func nextCycle(p pools.Pool) string {
+	if cents := p.NextAsks(); cents > 0 {
+		return "Next cycle: " + words.MYR(cents)
+	}
+	return ""
 }
 
 func poolCycle(s *book.State, p pools.Pool, r pools.Row) PoolCycle {
