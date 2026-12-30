@@ -1,7 +1,6 @@
 <script setup lang="ts">
-// One bill in a list on a phone. The name opens the bill. One that is still to pay has its
-// date in front. A bill
-// that is assumed paid has two lines, so that "Not paid?" never meets a long name or a
+// One bill in a list on a phone. The name opens the bill. Its date stands in front, as
+// loud as the bill is, or a check when it is paid. A bill that is assumed paid has two lines, so that "Not paid?" never meets a long name or a
 // large amount. group and the bill name the row for lib/settle.ts.
 import { Link } from '@inertiajs/vue3';
 import BillAction from '@/components/BillAction.vue';
@@ -10,9 +9,10 @@ import Money from '@/components/Money.vue';
 import Name from '@/components/Name.vue';
 import Row from '@/components/Row.vue';
 import { unbroken } from '@/lib/day';
+import type { Look } from '@/lib/bills';
 import type { BillRow } from '@/types';
 
-defineProps<{ row: BillRow; group: string }>();
+defineProps<{ row: BillRow; group: string; look?: Look }>();
 </script>
 
 <template>
@@ -30,8 +30,8 @@ defineProps<{ row: BillRow; group: string }>();
             <BillAction :row="row" />
         </div>
     </li>
-    <Row v-else :title="row.name" :to="`/bills/${row.id}`" :data-move="`${group}-${row.id}`">
-        <template v-if="row.tile" #lead><DateTile :tile="row.tile" :overdue="row.overdue" /></template>
+    <Row v-else :title="row.name" :strong="look === 'overdue' || look === 'now'" :to="`/bills/${row.id}`" :data-move="`${group}-${row.id}`">
+        <template v-if="look" #lead><DateTile :tile="row.tile" :look="look" /></template>
         <template #small>
             <b v-if="row.when" class="font-semibold text-foreground">{{ unbroken(row.when) }}</b
             ><template v-if="row.when && row.date"
@@ -40,7 +40,7 @@ defineProps<{ row: BillRow; group: string }>();
             ><template v-else>{{ unbroken(row.date) }}</template>
             <span v-if="row.also" class="block">{{ unbroken(row.also) }}</span>
         </template>
-        <template #end><Money :value="row.amount" :last="row.tick?.last" /></template>
-        <template #action><BillAction :row="row" :class="{ 'mr-1.5': row.undo }" /></template>
+        <template #end><Money :value="row.amount" :last="row.tick?.last" :class="{ 'font-semibold': row.amount && (look === 'overdue' || look === 'now') }" /></template>
+        <template #action><BillAction :row="row" :quiet="look === 'later'" :class="{ 'mr-1.5': row.undo }" /></template>
     </Row>
 </template>

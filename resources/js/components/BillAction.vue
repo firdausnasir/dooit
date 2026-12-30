@@ -10,26 +10,17 @@ import { useOff } from '@/lib/offline';
 import { pressed } from '@/lib/settle';
 import type { BillRow } from '@/types';
 
-defineProps<{ row: BillRow }>();
+defineProps<{ row: BillRow; quiet?: boolean }>();
 const off = useOff();
 </script>
 
 <template>
-    <Tick v-if="row.tick" :tick="row.tick" :name="row.name" :off="off" :done="pressed.includes(rowOf(row.id))" @press="pay(row.name, row.tick)" />
+    <Tick v-if="row.tick" :tick="row.tick" :name="row.name" :quiet="quiet" :off="off" :done="pressed.includes(rowOf(row.id))" @press="pay(row.name, row.tick)" />
     <Button v-else-if="row.notPaid" variant="quiet" size="text" :disabled="off" :aria-label="`Not paid? ${row.name}`" @click="act(row.notPaid, `${row.name} is still assumed paid`)"
         >Not paid?</Button
     >
-    <Button
-        v-else-if="row.undo"
-        variant="secondary"
-        size="pill"
-        class="px-3.5 lg:px-3 lg:text-[13px]"
-        :disabled="off"
-        :aria-label="`Undo: ${row.name}`"
-        @click="act(row.undo, `${row.name} is still paid`)"
-        >Undo</Button
-    >
-    <span v-else-if="row.byItself" class="grid h-12 w-12 place-items-center text-[13px] font-medium text-muted-foreground"
-        ><span aria-hidden="true">Auto</span><span class="sr-only">Pays by itself</span></span
+    <Button v-else-if="row.undo" variant="quiet" size="text" :disabled="off" :aria-label="`Undo: ${row.name}`" @click="act(row.undo, `${row.name} is still paid`)">Undo</Button>
+    <span v-else-if="row.byItself" class="grid h-12 w-12 place-items-center text-xs font-semibold text-muted-foreground"
+        ><span class="rounded-full bg-muted px-2.5 py-1" aria-hidden="true">Auto</span><span class="sr-only">Pays by itself</span></span
     >
 </template>

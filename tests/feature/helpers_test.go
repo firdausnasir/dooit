@@ -163,9 +163,9 @@ func editForm(t testing.TB, client *laraveltest.Client, id int64, with fields) f
 	return f
 }
 
-func addPool(t testing.TB, client *laraveltest.Client, name, balance, goal, cycles string) int64 {
+func addPool(t testing.TB, client *laraveltest.Client, name, balance, goal, by string) int64 {
 	t.Helper()
-	saved(t, client, http.MethodPost, "/pools", fields{"name": name, "balance": balance, "goal": goal, "cycles": cycles, "key": formKey()})
+	saved(t, client, http.MethodPost, "/pools", fields{"name": name, "balance": balance, "goal": goal, "by": by, "key": formKey()})
 	return newest(t, client, "pools")
 }
 
@@ -303,7 +303,7 @@ func seed(t testing.TB, client *laraveltest.Client) {
 	t.Helper()
 	owner := client.NewBrowser().ActingAs(&tests.Owner)
 	addBill(t, owner, "Water", "2026-12-08", nil)
-	addPool(t, owner, "Holiday", "500", "1200", "7")
+	addPool(t, owner, "Holiday", "500", "1200", "2027-07-20")
 }
 
 // moneyRows is every payment and every amount that is saved.

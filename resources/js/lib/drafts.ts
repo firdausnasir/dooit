@@ -7,7 +7,7 @@ export interface Draft<T> {
     fields: T;
     /** One for each new form, so that a form sent twice is one bill. */
     key: string;
-    /** What an edit was opened with: the due date of a bill, or the cycles of a pool. */
+    /** What an edit was opened with: the due date of a bill. */
     was: string;
 }
 

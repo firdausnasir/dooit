@@ -89,6 +89,8 @@ export interface BillRow {
     subscription: boolean;
     /** Still to come, and nothing to tick. */
     byItself: boolean;
+    /** Coming up in the next seven days. */
+    soon: boolean;
     repeats: string; // Weekly, Every 10 days, Monthly, 1st and 15th
     /** null: it varies. */
     amount: Money | null;
@@ -296,21 +298,24 @@ export interface PoolFields {
     name: string;
     balance: string; // only for a new pool
     goal: string;
-    /** To reach the goal in, with this one. */
-    cycles: string;
+    /** The day to reach the goal by. The server counts the cycles to it. */
+    by: Day | '';
 }
 
 export interface PoolForm {
     id: number | null;
     fields: PoolFields;
+    today: Day; // the first date that can be picked
     deletes: string;
 }
 
 /** GET /api/pool-hint. */
 export interface PoolHint {
-    /** "400.00", or empty. */
+    /** "7 cycles, with this one", "This cycle only", or empty without a date. */
+    cycles: string;
+    /** "400.00", or empty without a goal. */
     amount: Money | '';
-    /** "to put in each cycle, until 24 Jul 2027." */
+    /** After the amount: "in each cycle", "to put in". */
     text: string;
 }
 

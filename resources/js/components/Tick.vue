@@ -1,12 +1,12 @@
 <script setup lang="ts">
 // The ring at the right end of every bill he pays himself. 48 px to press, 36 px to see,
 // in one place on every row. It has three looks: open, off (dashed) and just ticked
-// (lime). The row says when a press will ask for something first, and so does its name.
+// (lime). quiet is a grey ring, for a bill that is not due for a while. The row says when a press will ask for something first, and so does its name.
 import { Check } from '@lucide/vue';
 import { computed } from 'vue';
 import type { Tick } from '@/types';
 
-const props = defineProps<{ tick: Tick; name: string; off?: boolean; done?: boolean }>();
+const props = defineProps<{ tick: Tick; name: string; off?: boolean; done?: boolean; quiet?: boolean }>();
 defineEmits<{ press: [] }>();
 
 const label = computed(() => {
@@ -17,7 +17,8 @@ const label = computed(() => {
 });
 const look = computed(() => {
     if (props.done) return 'bg-neon text-neon-foreground ring-1 ring-neon-edge ring-inset';
-    return props.off ? 'border-2 border-dashed border-quiet' : 'border-2 border-foreground bg-card group-hover:bg-accent';
+    if (props.off) return 'border-2 border-dashed border-quiet';
+    return `border-2 bg-card group-hover:bg-accent ${props.quiet ? 'border-quiet group-hover:border-foreground' : 'border-foreground'}`;
 });
 </script>
 

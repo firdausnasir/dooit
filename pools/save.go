@@ -68,16 +68,15 @@ func find(ctx context.Context, id int64) (Pool, error) {
 
 // Form is a pool as the form has it: every value as it was typed.
 type Form struct {
-	Name      string
-	Balance   string // only for a new pool
-	Goal      string
-	Cycles    string // to reach the goal in, with this one
-	CyclesWas string // what the form of an edit was opened with
-	Key       string // of a new pool
+	Name    string
+	Balance string // only for a new pool
+	Goal    string
+	By      string // the date to reach the goal by
+	Key     string // of a new pool
 }
 
-// mostCycles is 50 years.
-const mostCycles = 600
+// yearsAhead is how far away the date of a pool can be.
+const yearsAhead = 50
 
 type values struct {
 	name    string
@@ -102,8 +101,8 @@ func (p Pool) read(f Form) (values, error) {
 	if v.goal, err = ReadGoal(f.Goal); err != nil {
 		invalid.Add("goal", err.Error())
 	}
-	if v.by, err = p.ReadCycles(f.Cycles, f.CyclesWas); err != nil {
-		invalid.Add("cycles", err.Error())
+	if v.by, err = p.ReadBy(f.By); err != nil {
+		invalid.Add("by", err.Error())
 	}
 	return v, reason.All(invalid)
 }
@@ -200,8 +199,9 @@ type errorText string
 func (e errorText) Error() string { return string(e) }
 
 const (
-	errGoal   errorText = "A goal is more than 0.00."
-	errCycles errorText = "From 1 to 600."
+	errGoal errorText = "A goal is more than 0.00."
+	errDate errorText = "Pick a date."
+	errPast errorText = "Pick a date from today on."
 )
 
 // Delete removes a pool and its history for good.

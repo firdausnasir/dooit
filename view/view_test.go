@@ -148,6 +148,9 @@ func TestRows(t *testing.T) {
 			t.Errorf("%s: got %+v, tick %q", r.Name, r, tick)
 		}
 	}
+	if !list.Ahead[0].Soon || list.Ahead[1].Soon || list.Ahead[3].Soon || list.Next[0].Soon {
+		t.Error("only a bill in the next seven days is coming up soon")
+	}
 	if !list.Ahead[2].Tick.Early || list.Next[0].Tick.Early {
 		t.Error("only a bill after this cycle is ticked early")
 	}
@@ -279,15 +282,15 @@ func TestPools(t *testing.T) {
 		flag, top, money, word, li string
 		skipLabel                  string
 	}{
-		{"put", at(t, today).pool("A", goal, by, only), "put", "", "200.00", "", "To put in this cycle", "200.00", "", "7 cycles left, until 24 Jul 2027", "Skip this cycle"},
-		{"a part", at(t, today).pool("A", goal, by, put(15000)), "put", "", "50.00", "", "Still to put in this cycle", "50.00", "", "MYR 150.00 is in. 7 cycles left, until 24 Jul 2027", "Skip the rest"},
-		{"done", at(t, today).pool("A", goal, by, put(20000)), "done", "Done for this cycle", "", "", "This cycle", "", "Done", "MYR 200.00 is in. 6 more cycles, until 24 Jul 2027", ""},
-		{"skipped", at(t, today).pool("A", goal, by, only, skip), "skipped", "Skipped this cycle", "", "", "This cycle", "", "Skipped", "Nothing put in. 6 more cycles, until 24 Jul 2027", ""},
-		{"rest skipped", at(t, today).pool("A", goal, by, put(15000), skip), "skipped", "Skipped this cycle", "", "", "This cycle", "", "Skipped", "MYR 150.00 is in. 6 more cycles, until 24 Jul 2027", ""},
+		{"put", at(t, today).pool("A", goal, by, only), "put", "", "200.00", "", "To put in this cycle", "200.00", "", "7 cycles left, by 20 Jul 2027", "Skip this cycle"},
+		{"a part", at(t, today).pool("A", goal, by, put(15000)), "put", "", "50.00", "", "Still to put in this cycle", "50.00", "", "MYR 150.00 is in. 7 cycles left, by 20 Jul 2027", "Skip the rest"},
+		{"done", at(t, today).pool("A", goal, by, put(20000)), "done", "Done for this cycle", "", "", "This cycle", "", "Done", "MYR 200.00 is in. 6 more cycles, by 20 Jul 2027", ""},
+		{"skipped", at(t, today).pool("A", goal, by, only, skip), "skipped", "Skipped this cycle", "", "", "This cycle", "", "Skipped", "Nothing put in. 6 more cycles, by 20 Jul 2027", ""},
+		{"rest skipped", at(t, today).pool("A", goal, by, put(15000), skip), "skipped", "Skipped this cycle", "", "", "This cycle", "", "Skipped", "MYR 150.00 is in. 6 more cycles, by 20 Jul 2027", ""},
 		{"reached", at(t, today).pool("A", 60000, by, only), "reached", "Goal reached", "", "", "This pool", "", "Goal reached", "MYR 600.00 is in it", ""},
 		{"no goal", at(t, today).pool("A", 0, "", only), "no-goal", "No goal", "", "", "In it now", "600.00", "", "No goal", ""},
-		{"no date", at(t, today).pool("A", goal, "", only), "no-date", "MYR 1,400.00 to go", "", "", "To go", "1,400.00", "", "No number of cycles", ""},
-		{"passed", at(t, today).pool("A", goal, "2026-12-20", only), "passed", "MYR 1,400.00 to go", "", "Time is up", "since 24 Dec", "1,400.00", "", "to go", ""},
+		{"no date", at(t, today).pool("A", goal, "", only), "no-date", "MYR 1,400.00 to go", "", "", "To go", "1,400.00", "", "No date", ""},
+		{"passed", at(t, today).pool("A", goal, "2026-12-20", only), "passed", "MYR 1,400.00 to go", "", "Date passed", "20 Dec", "1,400.00", "", "to go", ""},
 	} {
 		page := Pool(c.scene.state, c.scene.state.Pools[0])
 		text := func(p *string) string {
