@@ -93,6 +93,31 @@ func TestExamples(t *testing.T) {
 	}
 }
 
+// What a skip says about the next cycle is what that cycle then asks for.
+func TestNextAsks(t *testing.T) {
+	const dec, jan = "2026-12-29", "2027-01-29"
+	begin := func() *story { return (&story{t: t}).opened("2026-12-01", 50000) }
+	for _, c := range []struct {
+		name  string
+		story *story
+		by    string
+		want  int64
+	}{
+		{"skipped", begin().skipped(dec), "2027-07-20", 11667},
+		{"the rest skipped", begin().put(dec, 5000).skipped(dec), "2027-07-20", 10834},
+		{"one cycle after this one", begin().skipped(dec), "2027-02-20", 70000},
+		{"the last cycle", begin().skipped(dec), "2027-01-20", 0},
+	} {
+		by, goal := on(t, c.by), int64(120000)
+		at := func(today string) Pool {
+			return New(models.Pool{GoalCents: &goal, ByOn: &by, CreatedOn: on(t, "2026-12-01")}, c.story.entries, c.story.skips, 25, on(t, today))
+		}
+		if next, then := at(dec).NextAsks(), at(jan).Asked; next != c.want || then != c.want {
+			t.Errorf("%s: says %d, then asks %d, want %d", c.name, next, then, c.want)
+		}
+	}
+}
+
 // The first state that fits wins, in this order.
 func TestStates(t *testing.T) {
 	today := on(t, "2026-12-29")

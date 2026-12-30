@@ -284,7 +284,7 @@ export interface PoolPage {
         /** One of the two is there. */
         money: Money | null;
         word: string; // Done, Skipped, Goal reached
-        line: string; // MYR 150.00 is in. 7 cycles left, until 24 Jul 2027
+        line: string; // MYR 150.00 is in. Next cycle: MYR 208.34. 6 more cycles, by 20 Jul 2027
     };
     /** "Skip this cycle", "Skip the rest", or empty when nothing is still to put in. */
     skipLabel: string;

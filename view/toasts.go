@@ -1,6 +1,7 @@
 package view
 
 import (
+	"cmp"
 	"strconv"
 
 	"go.laravel.com/date"
@@ -75,7 +76,7 @@ func PutIn(c pools.Change, cents int64, rest bool) Toast {
 	t := Toast{Strong: words.MYR(cents), Text: " is in " + c.Pool.Name + ".", Undo: undoChange(c)}
 	switch {
 	case rest:
-		t.Small = "That is all for this cycle"
+		t.Small = cmp.Or(nextCycle(c.Pool), "That is all for this cycle")
 	case c.Pool.State == pools.Done:
 		t.Small = "Done for this cycle"
 	case c.Pool.State == pools.Put:
@@ -97,11 +98,11 @@ func AmountRemoved(c pools.Change, cents int64) Toast {
 }
 
 func Skipped(c pools.Change) Toast {
-	t := Toast{c.Pool.Name, " is skipped.", "No money recorded this cycle", undoChange(c)}
+	small := "No money recorded this cycle"
 	if c.Pool.In > 0 {
-		t.Small = "The rest of this cycle"
+		small = "The rest of this cycle"
 	}
-	return t
+	return Toast{c.Pool.Name, " is skipped.", cmp.Or(nextCycle(c.Pool), small), undoChange(c)}
 }
 
 func SkipRemoved(c pools.Change) Toast {

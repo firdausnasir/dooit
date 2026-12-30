@@ -90,7 +90,7 @@ func TestLessAndMore(t *testing.T) {
 		t.Errorf("a part: %+v", row)
 	}
 	toast := put(t, client, id, "10", true)
-	same(t, toast, "MYR 10.00 is in Holiday. / That is all for this cycle")
+	same(t, toast, "MYR 10.00 is in Holiday. / Next cycle: MYR 105.00")
 	client.AssertDatabaseCount("pool_skips", 1)
 	if h := home(client).Savings; h.Kind != "done" || h.Total != nil || len(h.Rows) != 0 || h.More != 1 {
 		t.Errorf("skipped: %+v", h)
@@ -153,14 +153,14 @@ func TestRemoveOneOfTheTwo(t *testing.T) {
 	if p := poolPage(client, id); p.Row.Balance != "560.00" || p.Row.State != pools.Put {
 		t.Errorf("the amount is gone too: %+v", p.Row)
 	}
-	same(t, skip(t, client, id), "Holiday is skipped. / The rest of this cycle")
+	same(t, skip(t, client, id), "Holiday is skipped. / Next cycle: MYR 106.67")
 }
 
 func TestSkip(t *testing.T) {
 	client := at(t, today)
 	id := holiday(t, client)
 	toast := skip(t, client, id)
-	same(t, toast, "Holiday is skipped. / No money recorded this cycle")
+	same(t, toast, "Holiday is skipped. / Next cycle: MYR 116.67")
 	if p := poolPage(client, id); p.Row.Balance != "500.00" || p.Row.Asks != nil || p.Row.Says != "Skipped this cycle" {
 		t.Errorf("skipped: %+v", p.Row)
 	}
@@ -173,6 +173,15 @@ func TestSkip(t *testing.T) {
 	if p := poolPage(client, id); text(p.Row.Asks) != "100.00" {
 		t.Errorf("after Undo: %+v", p.Row)
 	}
+}
+
+// No cycle is left to ask for more, so the message names no amount.
+func TestSkipInTheLastCycle(t *testing.T) {
+	client := at(t, today)
+	id := addPool(t, client, "Raya", "", "300", today)
+	same(t, skip(t, client, id), "Raya is skipped. / No money recorded this cycle")
+	press(t, client, poolPage(client, id).UndoSkip)
+	same(t, put(t, client, id, "60", true), "MYR 60.00 is in Raya. / That is all for this cycle")
 }
 
 func TestAmountsThatAreRefused(t *testing.T) {
