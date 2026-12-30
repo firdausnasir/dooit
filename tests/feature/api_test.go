@@ -25,8 +25,8 @@ func TestProblems(t *testing.T) {
 		{"bill 0, which would be a new one", http.MethodPut, "/bills/0", billForm("Water", today, nil), gone},
 		{"a due date that is none", http.MethodPost, "/bills/1/dues/x/not-paid", nil, gone},
 		{"a payment of a bill that is gone", http.MethodPost, "/bills/9/dues/2026-12-01/not-paid", nil, gone},
-		{"a pool that is gone", http.MethodPut, "/pools/9", fields{"name": "x", "goal": "", "cycles": ""}, gone},
-		{"pool 0", http.MethodPut, "/pools/0", fields{"name": "x", "goal": "", "cycles": "", "key": formKey()}, gone},
+		{"a pool that is gone", http.MethodPut, "/pools/9", fields{"name": "x", "goal": "", "by": ""}, gone},
+		{"pool 0", http.MethodPut, "/pools/0", fields{"name": "x", "goal": "", "by": "", "key": formKey()}, gone},
 		{"a pool to close that is gone", http.MethodPost, "/pools/9/closing", nil, gone},
 		{"a skip that is gone", http.MethodDelete, "/pools/9/skips/1", nil, gone},
 	} {

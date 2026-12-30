@@ -72,6 +72,7 @@ type BillRow struct {
 	Name         string  `json:"name"`
 	Subscription bool    `json:"subscription"`
 	ByItself     bool    `json:"byItself"` // still to come, and nothing to tick
+	Soon         bool    `json:"soon"`     // coming up in the next seven days
 	Repeats      string  `json:"repeats"`
 	Amount       *string `json:"amount"` // nil varies
 	Tile         *Tile   `json:"tile"`   // nil when it is done or ended
@@ -246,16 +247,18 @@ type PoolFields struct {
 	Name    string `json:"name"`
 	Balance string `json:"balance"` // only for a new pool
 	Goal    string `json:"goal"`
-	Cycles  string `json:"cycles"`
+	By      string `json:"by"`
 }
 
 type PoolForm struct {
 	ID      *int64     `json:"id"`
 	Fields  PoolFields `json:"fields"`
+	Today   string     `json:"today"`
 	Deletes string     `json:"deletes"`
 }
 
 type PoolHint struct {
+	Cycles string `json:"cycles"`
 	Amount string `json:"amount"`
 	Text   string `json:"text"`
 }

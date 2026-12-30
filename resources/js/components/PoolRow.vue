@@ -77,7 +77,7 @@ const passed = computed(() => props.pool.state === 'passed');
                 <template v-else>{{ pool.cycles }}</template>
             </span>
             <span v-else class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] leading-snug font-medium"
-                ><span v-if="passed" class="flag">Time is up</span>{{ pool.says }}</span
+                ><span v-if="passed" class="flag">Date passed</span>{{ pool.says }}</span
             >
         </Link>
         <div :class="look.press">

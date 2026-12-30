@@ -174,7 +174,7 @@ func ahead(s *book.State, b bills.Bill, next bills.Date) placed {
 	p := placed{row(b), next.On, b}
 	p.When, p.Date, p.Day = soon(s.Today, next.On)
 	p.Tile, p.Tick = tile(s.Today, next.On), tick(s, b)
-	p.ByItself = p.Tick == nil
+	p.ByItself, p.Soon = p.Tick == nil, !next.On.After(s.Today.AddDays(near))
 	return p
 }
 
@@ -300,7 +300,8 @@ func last(b bills.Bill, dates []bills.Date) string {
 	return ""
 }
 
-// near is how many days ahead he hears about the next bills when this cycle is clear.
+// near is how many days ahead a bill is coming up soon. When this cycle is clear, the
+// count is about these days.
 const near = 7
 
 // window is what the count and its money are about: this cycle or, once nothing is left

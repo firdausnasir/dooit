@@ -16,8 +16,15 @@ export function pay(name: string, tick: Tick) {
 
 export const catchUpAll = ({ groups }: CatchUp) => show({ kind: 'mark', title: 'Catch up', groups });
 
-/** Next to the bills that are coming up. */
-export const EARLY = 'Paid early? Tick it';
+/**
+ * How loud a bill is. overdue: pink. now: it is to pay, or due in the next seven days, and
+ * stands in full ink. later: a quiet date. done: a check, and no box of its own.
+ */
+export type Look = 'overdue' | 'now' | 'later' | 'done';
+
+/** The bills that are coming up, as the ones of the next seven days and the rest. */
+export const splitAhead = (ahead: BillRow[]) => ({ soon: ahead.filter((row) => row.soon), later: ahead.filter((row) => !row.soon) });
+export const SOON = 'Next 7 days';
 
 /** Above the bills that Dooit takes for paid. */
 export const BANK = 'Dooit cannot see your bank, so it assumes. If one did not go through, press Not paid?';

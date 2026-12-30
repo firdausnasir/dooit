@@ -1,16 +1,20 @@
 <script setup lang="ts">
-// Every bill on a desktop: one table with one heading row, so that more than twenty can be
-// looked over in columns. What he can press is the last column on every row. on is the
+// Every bill on a desktop, one box for each group, so that he sees what is what before he
+// reads a word. The groups go from loud to quiet: see Look in lib/bills.ts. The columns
+// stand in the same place in every box, and what he can press is the last one. on is the
 // bill that is open beside it.
 import { Link } from '@inertiajs/vue3';
 import { useMediaQuery } from '@vueuse/core';
 import { computed } from 'vue';
 import BillAction from '@/components/BillAction.vue';
+import DateTile from '@/components/DateTile.vue';
 import EndedBills from '@/components/EndedBills.vue';
+import GroupHead from '@/components/GroupHead.vue';
 import Money from '@/components/Money.vue';
 import Name from '@/components/Name.vue';
 import { Button } from '@/components/ui/button';
-import { BANK, EARLY, assumedIn, catchUpAll } from '@/lib/bills';
+import { BANK, SOON, assumedIn, catchUpAll, splitAhead } from '@/lib/bills';
+import type { Look } from '@/lib/bills';
 import { unbroken } from '@/lib/day';
 import { useOff } from '@/lib/offline';
 import { useSettled } from '@/lib/settle';
@@ -23,91 +27,113 @@ const shown = useSettled(() => props.list);
 interface Group {
     id: string;
     title: string;
-    note: string;
+    look: Look;
+    note?: string;
     rows: BillRow[];
 }
 
 const groups = computed(() => {
     const { overdue, next, ahead, done } = shown.value;
+    const { soon, later } = splitAhead(ahead);
     const all: Group[] = [
-        { id: 'overdue', title: 'Overdue', note: '', rows: overdue },
-        { id: 'next', title: 'To pay', note: off.value ? 'Ticks are off' : 'Tick when paid', rows: next },
-        { id: 'ahead', title: 'Coming up', note: off.value ? '' : EARLY, rows: ahead },
-        { id: 'done', title: 'Done', note: assumedIn(done) ? BANK : '', rows: done },
+        { id: 'overdue', title: 'Overdue', look: 'overdue', rows: overdue },
+        { id: 'next', title: 'To pay', look: 'now', note: off.value ? 'Ticks are off' : 'Tick when paid', rows: next },
+        { id: 'soon', title: 'Coming up', look: 'now', note: SOON, rows: soon },
+        { id: 'later', title: 'Later', look: 'later', rows: later },
+        { id: 'done', title: 'Done', look: 'done', note: assumedIn(done) ? BANK : '', rows: done },
     ];
     return all.filter(({ rows }) => rows.length);
 });
 
-const COLUMNS = [
-    { name: 'Bill', look: 'w-[29%] pl-5 text-left xl:w-[27%]' },
-    { name: 'When', look: 'w-[27%] text-left xl:w-[25%]' },
-    { name: 'Repeats', look: 'w-[13%] text-left' },
-    { name: 'Amount', look: 'w-[25%] pr-3 text-right xl:w-[21%]' },
-];
-// Repeats is there when there is room for five columns. The heading rows span all of them,
-// so the table has to know.
+const BOXES: Record<Look, string> = {
+    overdue: 'panel ring-2 ring-more',
+    now: 'panel',
+    later: 'panel',
+    done: 'rounded-[1.75rem] ring-1 ring-border',
+};
+const LOUD = { row: '*:h-18', name: 'text-[17px] font-semibold', when: 'font-semibold', amount: 'text-[17px] font-semibold' };
+const ROWS: Record<Look, typeof LOUD> = {
+    overdue: LOUD,
+    now: LOUD,
+    later: { row: '*:h-16', name: 'font-medium', when: '', amount: '' },
+    done: { row: '*:h-13 text-muted-foreground', name: '', when: 'text-sm', amount: 'font-normal' },
+};
+// With less room, when it is due stands under the name, and how often it comes is on the bill.
 const roomy = useMediaQuery('(min-width: 1280px)');
-const columns = computed(() => COLUMNS.filter(({ name }) => roomy.value || name !== 'Repeats'));
+/** Set days, as in "Monthly, 1st and 15th", are on the bill itself. */
+const about = (row: BillRow) => [row.repeats.split(', ')[0], row.subscription && 'Subscription'].filter(Boolean).join(', ');
 </script>
 
 <template>
-    <div v-if="groups.length" class="panel overflow-hidden">
-        <table aria-label="Bills" class="w-full table-fixed border-separate border-spacing-0 text-[15px]">
-            <thead>
-                <tr>
-                    <th v-for="column in columns" :key="column.name" scope="col" class="h-10 text-[13px] font-medium text-muted-foreground" :class="column.look">
-                        {{ column.name }}
-                    </th>
-                    <th scope="col"><span class="sr-only">Action</span></th>
-                </tr>
-            </thead>
-            <tbody v-for="group in groups" :key="group.id" :data-move="group.id">
-                <tr>
-                    <th scope="rowgroup" :colspan="columns.length + 1" class="h-13 border-t border-border/70 bg-muted/50 py-1 pr-3 pl-5 text-left font-normal">
-                        <span class="flex items-center gap-2">
-                            <span v-if="group.id === 'overdue'" class="size-2.5 rounded-full bg-more" aria-hidden="true" />
-                            <span class="shrink-0 text-[17px] font-bold whitespace-nowrap">{{ group.title }}</span>
-                            <span class="text-[15px] font-medium text-muted-foreground tabular-nums">{{ group.rows.length }}</span>
-                            <span class="flex-1" />
-                            <Button v-if="group.id === 'overdue' && shown.catchUp" variant="neon" size="pill" class="px-5" :disabled="off" @click="catchUpAll(shown.catchUp)">
-                                Catch up
-                            </Button>
-                            <span v-else class="text-right text-[13px] leading-snug text-muted-foreground">{{ group.note }}</span>
-                        </span>
-                    </th>
-                </tr>
-                <tr
-                    v-for="row in group.rows"
-                    :key="row.id"
-                    :data-move="`${group.id}-${row.id}`"
-                    class="[&>td]:h-14 [&>td]:border-t [&>td]:border-border/70 [&>td]:py-1 [&>td]:pr-3"
-                    :class="{ 'bg-accent': row.id === on }"
-                >
-                    <td class="pl-5">
-                        <Link
-                            :href="`/bills/${row.id}`"
-                            view-transition
-                            :aria-current="row.id === on || undefined"
-                            class="flex min-h-11 flex-col justify-center rounded-lg font-medium decoration-quiet underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-                        >
-                            <Name :name="row.name" />
-                            <span v-if="row.subscription" class="text-[13px] leading-tight font-normal text-muted-foreground">Subscription</span>
-                        </Link>
-                    </td>
-                    <td>
-                        <b v-if="row.when" class="font-semibold">{{ unbroken(row.when) }}</b>
-                        {{ ' ' }}<span class="text-muted-foreground">{{ unbroken(row.day) }}</span>
-                        <span v-if="row.alsoDay" class="block text-[13px] leading-tight text-muted-foreground">{{ unbroken(row.alsoDay) }}</span>
-                    </td>
-                    <!-- Set days, as in "Monthly, 1st and 15th", are on the bill itself. -->
-                    <td v-if="roomy" class="text-muted-foreground" :title="row.repeats">{{ row.repeats.split(', ')[0] }}</td>
-                    <td class="text-right"><Money :value="row.amount" :last="row.tick?.last" /></td>
-                    <td>
-                        <span class="flex justify-end" :class="{ '-mr-1': row.tick }"><BillAction :row="row" /></span>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
+    <section v-for="group in groups" :key="group.id" :data-move="group.id">
+        <GroupHead :title="group.title" :count="group.rows.length" :look="group.look" :note="group.note">
+            <template v-if="group.id === 'overdue' && shown.catchUp" #default>
+                <Button variant="neon" size="pill" class="px-5" :disabled="off" @click="catchUpAll(shown.catchUp)">Catch up</Button>
+            </template>
+        </GroupHead>
+        <div class="overflow-hidden" :class="BOXES[group.look]">
+            <table :aria-label="group.title" class="w-full table-fixed border-separate border-spacing-0 text-[15px]">
+                <colgroup>
+                    <col class="w-18" />
+                    <col />
+                    <col v-if="roomy" class="w-[23%]" />
+                    <col :class="roomy ? 'w-[23%]' : 'w-[26%]'" />
+                    <col class="w-26" />
+                </colgroup>
+                <thead class="sr-only">
+                    <tr>
+                        <th scope="col">Date</th>
+                        <th scope="col">Bill</th>
+                        <th v-if="roomy" scope="col">When</th>
+                        <th scope="col">Amount</th>
+                        <th scope="col">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr
+                        v-for="(row, i) in group.rows"
+                        :key="row.id"
+                        :data-move="`${group.id}-${row.id}`"
+                        class="*:py-2"
+                        :class="[ROWS[group.look].row, { 'bg-accent': row.id === on, '*:border-t *:border-border/70': i }]"
+                    >
+                        <td class="pl-4"><DateTile :tile="row.tile" :look="group.look" /></td>
+                        <td class="pr-3">
+                            <Link
+                                :href="`/bills/${row.id}`"
+                                view-transition
+                                :aria-current="row.id === on || undefined"
+                                class="flex min-h-11 flex-col justify-center rounded-lg leading-snug decoration-quiet underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                                :class="ROWS[group.look].name"
+                            >
+                                <Name :name="row.name" />
+                                <span v-if="!roomy" class="text-[13px] font-normal text-muted-foreground">
+                                    <template v-if="row.when">
+                                        <b class="font-semibold text-foreground">{{ unbroken(row.when) }}</b>{{ row.date && `, ${unbroken(row.date)}` }}
+                                    </template>
+                                    <template v-else>{{ unbroken(row.day) }}</template>
+                                    <span v-if="row.alsoDay" class="block">{{ unbroken(row.alsoDay) }}</span>
+                                </span>
+                                <span v-else-if="group.id !== 'done'" class="text-[13px] font-normal text-muted-foreground" :title="row.repeats">{{ about(row) }}</span>
+                            </Link>
+                        </td>
+                        <td v-if="roomy" class="pr-3 leading-snug" :class="ROWS[group.look].when">
+                            {{ unbroken(row.when || row.day) }}
+                            <!-- The leaf has the day and the month, so only the rest of the date is here. -->
+                            <span v-if="row.when && row.date" class="block text-[13px] font-normal text-muted-foreground">
+                                <span class="sr-only">{{ unbroken(row.date) }}</span>
+                                <span aria-hidden="true">{{ row.tile?.week || unbroken(row.date) }}</span>
+                            </span>
+                            <span v-if="row.alsoDay" class="block text-[13px] font-normal text-muted-foreground">{{ unbroken(row.alsoDay) }}</span>
+                        </td>
+                        <td class="text-right"><Money :value="row.amount" :last="row.tick?.last" :class="row.amount && ROWS[group.look].amount" /></td>
+                        <td class="pr-4">
+                            <span class="flex justify-end" :class="{ '-mr-1.5': row.tick }"><BillAction :row="row" :quiet="group.look === 'later'" /></span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
     <EndedBills :rows="shown.ended" />
 </template>

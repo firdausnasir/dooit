@@ -16,7 +16,7 @@ Read `<docs>/inertia.md` (find `<docs>` with `.agents/skills/writing-laravel-go-
 - `resources/js/components/`: the app's own parts.
   - Stages: `CountStage` is how many bills are left, and is the top of the first screen. `PoolStage` is what is still to put in, and `Band` is the small stage of one bill, one pool or the cycle.
   - Presses: `Tick` is the ring of a bill, and `BillAction` picks between the ring, "Not paid?" and "Undo". `PutButton` and `OtherAmount` are the presses of a pool.
-  - Lists: `Rows` and `Row` are every plain list. `BillRow` is a bill on a phone, with its date in a `DateTile`, `BillTable` is all bills on a desktop, and `PoolRow` is a pool everywhere. `Savings` is the pools under the bills.
+  - Lists: `Rows` and `Row` are every plain list. `BillRow` is a bill on a phone, with its date in a `DateTile`, `BillTable` is all bills on a desktop, `GroupHead` is the heading of a group of bills on both, and `PoolRow` is a pool everywhere. `Savings` is the pools under the bills.
   - Pages: `Split` is the body of a desktop page. `BillsDesk` and `PoolsDesk` put a bill, a pool or a form beside the whole list.
   - Forms: `FormFrame` with `TextField`, `MoneyField`, `PasswordField` and `Choice`.
 - `resources/js/components/windows/`: one file for each window, on top of `Modal`, which is a drawer on a phone and a window on a desktop.
@@ -27,9 +27,10 @@ Read `<docs>/inertia.md` (find `<docs>` with `.agents/skills/writing-laravel-go-
 ## Who Dooit is
 
 - A frank friend with two eyes on your duit. The eyes of the logo are alive (`Eyes`): they follow the pointer, and shut while a password is typed. Use them where Dooit speaks or waits: an empty screen, the login, a stage. Do not add a second mascot.
-- Bills come first, pools second. The first screen (`Bills/Index`, at `/`) has every bill on it: Overdue, To pay, Coming up, Done. The pools stand under them on a phone and beside them on a desktop, in small type and with quiet buttons. Never put a pool, or a sum of pools, above a bill.
-- The end of a cycle never hides a bill. "Coming up" has the next date of every bill that has nothing to pay now, in this cycle or after it. When the cycle is clear, the count is about the bills due in the next seven days.
+- Bills come first, pools second. The first screen (`Bills/Index`, at `/`) has every bill on it: Overdue, To pay, Coming up, Later, Done. The pools stand under them on a phone and beside them on a desktop, in small type and with quiet buttons. Never put a pool, or a sum of pools, above a bill.
+- The end of a cycle never hides a bill. "Coming up" and "Later" have the next date of every bill that has nothing to pay now, in this cycle or after it. "Coming up" is the next seven days. When the cycle is clear, the count is about the bills due in the next seven days.
 - Dooit answers one question: what is left to pay. The count of bills is the hero. It stands on the stage (`stage`, with `Aurora` inside it), a dark room in both themes. A screen has one stage at most, and nothing on it is larger than its number.
+- He sees what is what before he reads. Each group of bills is a box of its own with its own heading, and the groups go from loud to quiet: `Look` in `lib/bills.ts`. Overdue is pink with a pink edge. To pay and Coming up have a date leaf in full ink, a large name and a large amount. Later has a grey leaf and a grey ring. Done has a check, grey text and no filled box. Never put two groups in one box, and never let a button on a quiet row, such as Undo, be louder than the row.
 - Few words. A row says what it is, when, and how much. Do not explain what the screen already shows.
 - Dooit keeps the record and moves no money, so a press is in the words of something already done: "I put in 200.00", "Mark paid".
 

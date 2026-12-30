@@ -3,7 +3,6 @@ package feature_test
 import (
 	"fmt"
 	"net/http"
-	"strconv"
 	"testing"
 	"time"
 
@@ -54,7 +53,7 @@ func TestBillsComeFirst(t *testing.T) {
 		addBill(t, client, fmt.Sprintf("Bill %d", i+1), due, nil)
 	}
 	for i := range 6 {
-		addPool(t, client, fmt.Sprintf("Pool %d", i+1), "", "120", strconv.Itoa(9-i))
+		addPool(t, client, fmt.Sprintf("Pool %d", i+1), "", "120", fmt.Sprintf("2027-%02d-20", 9-i))
 	}
 	addPool(t, client, "Fund", "", "", "")
 	h := home(client)
@@ -83,14 +82,14 @@ func TestTheEndOfACycleHidesNoBill(t *testing.T) {
 	if text(h.Left.Sum) != "40.00" || h.Left.Vary != "+ 1 that varies" {
 		t.Errorf("left = %s %s", text(h.Left.Sum), h.Left.Vary)
 	}
-	if rowNames(h.Ahead) != "Car loan, Electricity, Phone" || !h.Ahead[0].ByItself || h.Ahead[1].ByItself || *h.Ahead[0].Tile != (view.Tile{Month: "Jan", Day: "1", Week: "Fri"}) {
+	if rowNames(h.Ahead) != "Car loan, Electricity, Phone" || !h.Ahead[0].ByItself || h.Ahead[1].ByItself || !h.Ahead[2].Soon || *h.Ahead[0].Tile != (view.Tile{Month: "Jan", Day: "1", Week: "Fri"}) {
 		t.Errorf("ahead = %+v", h.Ahead)
 	}
 
 	// Both ticked early: he is done, and the next dates are on the screen.
 	tick(t, client, phone, "2027-01-01")
 	tick(t, client, power, "2027-01-01")
-	if h := home(client); h.Hero.Kind != "nothing" || h.Hero.Mood != view.Less || rowNames(h.Ahead) != "Car loan, Electricity, Phone" || h.Ahead[1].When != "In 1 month" {
+	if h := home(client); h.Hero.Kind != "nothing" || h.Hero.Mood != view.Less || rowNames(h.Ahead) != "Car loan, Electricity, Phone" || h.Ahead[1].When != "In 1 month" || !h.Ahead[0].Soon || h.Ahead[1].Soon {
 		t.Errorf("after: %+v, ahead %+v", h.Hero, h.Ahead)
 	}
 	// The same at the end of the next cycle, with everything in it paid.
@@ -127,7 +126,7 @@ func TestStartDay(t *testing.T) {
 	startOn(t, client, 1)
 	bill := addBill(t, client, "Water", "2026-12-08", nil)
 	tick(t, client, bill, "2026-12-08")
-	skipped, filled := holiday(t, client), addPool(t, client, "Raya", "", "300", "3")
+	skipped, filled := holiday(t, client), addPool(t, client, "Raya", "", "300", "2027-03-05")
 	skip(t, client, skipped)
 	put(t, client, filled, *poolPage(client, filled).Row.Asks, false)
 	travel(t, client, today)

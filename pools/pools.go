@@ -5,13 +5,13 @@ package pools
 import (
 	"cmp"
 	"slices"
-	"strconv"
 	"strings"
 
 	"go.laravel.com/date"
 
 	"app/cycle"
 	"app/models"
+	"app/support/words"
 )
 
 // State is the line of a pool. The screens use the same words.
@@ -22,7 +22,7 @@ const (
 	NoGoal  State = "no-goal"
 	Reached State = "reached"
 	NoDate  State = "no-date"
-	Passed  State = "passed" // its last cycle is over
+	Passed  State = "passed" // the cycle that holds its date is over
 	Done    State = "done"
 	Skipped State = "skipped"
 	Put     State = "put" // something is still to put in this cycle
@@ -138,8 +138,8 @@ func (p Pool) state() State {
 // Suggests tells whether the pool has an amount for this cycle, also when it is in.
 func (p Pool) Suggests() bool { return p.State == Put || p.State == Done || p.State == Skipped }
 
-// Left is how many cycles the rest of the goal is shared between, with this one. A pool
-// ends with a cycle, so it does not matter on which day of it ByOn is.
+// Left is how many cycles the rest of the goal is shared between: this one, the one that
+// holds the date, and all between them.
 func (p Pool) Left() int {
 	if p.ByOn == nil {
 		return 0
@@ -147,29 +147,25 @@ func (p Pool) Left() int {
 	return cycle.Left(p.day, p.today, *p.ByOn)
 }
 
-// Ends is the last day of the last cycle. The pool must have one.
-func (p Pool) Ends() date.Date { return cycle.Of(p.day, *p.ByOn).End }
-
-// ReadCycles reads how many cycles a pool has, with this one, as the last day of the last
-// of them. An answer that the owner did not change keeps the end that the pool has, also
-// when a new cycle began while the form was open.
-func (p Pool) ReadCycles(text, was string) (*date.Date, error) {
-	text = strings.TrimSpace(text)
-	switch {
-	case text == "":
+// ReadBy reads the date that a pool has to reach its goal by. The date that the pool has
+// already is always good, so that a pool whose date has passed can still get a new name.
+func (p Pool) ReadBy(text string) (*date.Date, error) {
+	if text = strings.TrimSpace(text); text == "" {
 		return nil, nil
-	case text == was && p.ByOn != nil:
+	}
+	by, err := date.Parse(text)
+	last := p.today.AddYears(yearsAhead)
+	switch {
+	case err != nil:
+		return nil, errDate
+	case p.ByOn != nil && by == *p.ByOn:
 		return p.ByOn, nil
+	case by.Before(p.today):
+		return nil, errPast
+	case by.After(last):
+		return nil, errorText("Pick a date up to " + words.Full(last) + ".")
 	}
-	n, err := strconv.Atoi(text)
-	if err != nil || n < 1 || n > mostCycles {
-		return nil, errCycles
-	}
-	last := p.Cycle
-	for range n - 1 {
-		last = last.Next(p.day)
-	}
-	return &last.End, nil
+	return &by, nil
 }
 
 // With is the pool as another goal and another date would make it.
