@@ -1,12 +1,13 @@
 <script setup lang="ts">
+// The first screen, and the one Dooit is for: every bill, by what it needs from him. The
+// pools come after all of them, and nothing about a pool is as large as the bills.
+import { Head } from '@inertiajs/vue3';
 import AddLink from '@/components/AddLink.vue';
 import BillGroups from '@/components/BillGroups.vue';
 import BillsDesk from '@/components/BillsDesk.vue';
 import CountStage from '@/components/CountStage.vue';
-import Nothing from '@/components/Nothing.vue';
 import OfflineBar from '@/components/OfflineBar.vue';
-import PageHeader from '@/components/PageHeader.vue';
-import { hasBills } from '@/lib/bills';
+import Savings from '@/components/Savings.vue';
 import { useOff } from '@/lib/offline';
 import { wide } from '@/lib/wide';
 import type { BillsIndexProps } from '@/types';
@@ -16,15 +17,19 @@ const off = useOff();
 </script>
 
 <template>
-    <BillsDesk v-if="wide" :list="list" stay><CountStage :hero="list.hero" :left="list.left" :to-come="list.auto.coming.length" compact /></BillsDesk>
+    <BillsDesk v-if="wide" :list="list" :stay="savings.rows.length < 4">
+        <CountStage :hero="list.hero" :left="list.left" />
+        <Savings :savings="savings" />
+    </BillsDesk>
     <template v-else>
-        <PageHeader title="Bills">
-            <template #action><AddLink to="/bills/create" label="Add a bill" :quiet="!!list.overdue.length" :off="off" /></template>
-        </PageHeader>
-        <div class="space-y-7">
+        <Head title="Bills" />
+        <CountStage :hero="list.hero" :left="list.left">
+            <AddLink to="/bills/create" label="Add a bill" :quiet="!!list.overdue.length" :off="off" />
+        </CountStage>
+        <div class="mt-5 space-y-6">
             <OfflineBar />
-            <BillGroups v-if="hasBills(list)" :list="list" />
-            <Nothing v-else title="No bills yet" text="Add the first one." />
+            <BillGroups :list="list" />
+            <Savings :savings="savings" />
         </div>
     </template>
 </template>

@@ -14,7 +14,6 @@ import (
 	"app/settings"
 	"app/support/money"
 	"app/support/reason"
-	"app/support/words"
 )
 
 // Read loads every pool with its rows, as of today.
@@ -69,15 +68,16 @@ func find(ctx context.Context, id int64) (Pool, error) {
 
 // Form is a pool as the form has it: every value as it was typed.
 type Form struct {
-	Name    string
-	Balance string // only for a new pool
-	Goal    string
-	By      string
-	Key     string // of a new pool
+	Name      string
+	Balance   string // only for a new pool
+	Goal      string
+	Cycles    string // to reach the goal in, with this one
+	CyclesWas string // what the form of an edit was opened with
+	Key       string // of a new pool
 }
 
-// yearsAhead is how far away the date of a pool can be.
-const yearsAhead = 50
+// mostCycles is 50 years.
+const mostCycles = 600
 
 type values struct {
 	name    string
@@ -86,7 +86,8 @@ type values struct {
 	by      *date.Date
 }
 
-func read(f Form, today date.Date, added bool) (values, error) {
+// read reads the form of a pool. A new one is empty.
+func (p Pool) read(f Form) (values, error) {
 	var v values
 	var invalid validation.Errors
 	var err error
@@ -101,8 +102,8 @@ func read(f Form, today date.Date, added bool) (values, error) {
 	if v.goal, err = ReadGoal(f.Goal); err != nil {
 		invalid.Add("goal", err.Error())
 	}
-	if v.by, err = readBy(f.By, today, added); err != nil {
-		invalid.Add("by", err.Error())
+	if v.by, err = p.ReadCycles(f.Cycles, f.CyclesWas); err != nil {
+		invalid.Add("cycles", err.Error())
 	}
 	return v, reason.All(invalid)
 }
@@ -118,7 +119,7 @@ func Save(ctx context.Context, id int64, f Form) (models.Pool, error) {
 		return p.Pool, err
 	}
 	f.Balance = ""
-	v, err := read(f, p.today, false)
+	v, err := p.read(f)
 	if err != nil {
 		return p.Pool, err
 	}
@@ -139,7 +140,11 @@ func add(ctx context.Context, f Form) (models.Pool, error) {
 		return models.Pool{}, reason.Problem("The request could not be read")
 	}
 	now, today := date.Now(ctx).UTC(), cycle.Today(ctx)
-	v, err := read(f, today, true)
+	day, err := settings.StartDay(ctx)
+	if err != nil {
+		return models.Pool{}, err
+	}
+	v, err := New(models.Pool{}, nil, nil, day, today).read(f)
 	if err != nil {
 		return models.Pool{}, err
 	}
@@ -189,32 +194,14 @@ func ReadGoal(text string) (*int64, error) {
 	return &cents, nil
 }
 
-func readBy(text string, today date.Date, added bool) (*date.Date, error) {
-	if text = strings.TrimSpace(text); text == "" {
-		return nil, nil
-	}
-	by, err := date.Parse(text)
-	first, last := today.AddYears(-yearsAhead), today.AddYears(yearsAhead)
-	switch {
-	case err != nil:
-		return nil, errDate
-	case added && by.Before(today):
-		return nil, errPast
-	case by.Before(first) || by.After(last):
-		return nil, errorText("Pick a date between " + words.Full(first) + " and " + words.Full(last) + ".")
-	}
-	return &by, nil
-}
-
 // errorText is a reason that stands next to a field.
 type errorText string
 
 func (e errorText) Error() string { return string(e) }
 
 const (
-	errGoal errorText = "A goal is more than 0.00."
-	errDate errorText = "Pick a date."
-	errPast errorText = "Pick a date from today on."
+	errGoal   errorText = "A goal is more than 0.00."
+	errCycles errorText = "From 1 to 600."
 )
 
 // Delete removes a pool and its history for good.

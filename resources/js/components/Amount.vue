@@ -1,10 +1,12 @@
 <script setup lang="ts">
 // A large number. Each digit stands in its own slot and rolls on to the next one when the
-// number changes. The text is what the server sent: nothing here does arithmetic.
-//   count: how many bills. No currency, and it rolls into place when it comes.
+// number changes. It never rolls in from 0 when the page opens: that is a wrong number, and
+// an iPhone can take seconds to start. The text is what the server sent: nothing here does
+// arithmetic.
+//   count: how many bills. No currency.
 //   stage: money on the stage, as large as fits, with small cents.
 //   page: money at the top of a list.
-import { computed, onMounted, ref } from 'vue';
+import { computed } from 'vue';
 
 const props = withDefaults(defineProps<{ value: string; look?: 'count' | 'stage' | 'page' }>(), { look: 'page' });
 
@@ -22,9 +24,6 @@ const fit = computed(() => {
     const digits = props.value.length - 3 - commas;
     return Math.floor((980 / (WIDE.label + digits * WIDE.digit + commas * WIDE.comma + WIDE.cents)) * 10) / 100;
 });
-
-const rolled = ref(props.look === 'page');
-onMounted(() => requestAnimationFrame(() => (rolled.value = true)));
 </script>
 
 <template>
@@ -48,7 +47,7 @@ onMounted(() => requestAnimationFrame(() => (rolled.value = true)));
                         <span class="invisible">{{ c.char }}</span>
                         <span
                             class="absolute inset-x-0 top-0 flex flex-col items-center transition-transform duration-900 ease-(--ease-out)"
-                            :style="{ transform: `translateY(-${rolled ? c.digit : 0}em)`, transitionDelay: `${i * 45}ms` }"
+                            :style="{ transform: `translateY(-${c.digit}em)`, transitionDelay: `${i * 45}ms` }"
                         >
                             <span v-for="d in DIGITS" :key="d" class="block h-[1em]">{{ d }}</span>
                         </span>

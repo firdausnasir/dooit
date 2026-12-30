@@ -54,7 +54,7 @@ func (b Bill) On(day date.Date) (Date, bool) {
 	switch {
 	case ok:
 		return b.fromRow(row), true
-	case !day.Before(b.StartsOn) && gives(b.Bill, day):
+	case gives(b.Bill, day):
 		return b.fromSchedule(day), true
 	}
 	return Date{}, false
@@ -98,7 +98,7 @@ func (b Bill) waiting(day date.Date) Status {
 
 // dates is every due date up to a day, oldest first.
 func (b Bill) dates(until date.Date) []Date {
-	days := Schedule(b.Bill, b.StartsOn, until)
+	days := Schedule(b.Bill, First(b.Bill), until)
 	for day := range b.rows {
 		if !day.After(until) {
 			days = append(days, day)
@@ -165,14 +165,17 @@ func (b Bill) FormDue() date.Date {
 
 // resumesOn is the next free date from today on, as if the bill had no end.
 func (b Bill) resumesOn() date.Date {
-	day := next(b.Bill, b.today)
+	_, day := next(b.Bill, b.today)
 	for {
 		if _, taken := b.rows[day]; !taken {
 			return day
 		}
-		day = next(b.Bill, day.AddDays(1))
+		_, day = next(b.Bill, day.AddDays(1))
 	}
 }
+
+// Once tells whether the bill has one date only.
+func Once(b models.Bill) bool { return b.EndsOn != nil && *b.EndsOn == First(b) }
 
 // Latest is the newest tick that puts the bill under Paid in a cycle: one made in it,
 // or for a due date in it.

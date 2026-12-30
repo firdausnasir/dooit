@@ -10,7 +10,7 @@ import EndedBills from '@/components/EndedBills.vue';
 import Money from '@/components/Money.vue';
 import Name from '@/components/Name.vue';
 import { Button } from '@/components/ui/button';
-import { EARLY, catchUpAll } from '@/lib/bills';
+import { BANK, EARLY, assumedIn, catchUpAll } from '@/lib/bills';
 import { unbroken } from '@/lib/day';
 import { useOff } from '@/lib/offline';
 import { useSettled } from '@/lib/settle';
@@ -27,22 +27,15 @@ interface Group {
     rows: BillRow[];
 }
 
-const leftNote = computed(() => {
-    const { hero } = shown.value;
-    if (hero.kind !== 'left') return hero.line;
-    return off.value ? 'Ticks are off' : 'Tick when paid';
-});
 const groups = computed(() => {
-    const { overdue, next, later, auto, paid, cycle, hero } = shown.value;
+    const { overdue, next, ahead, done } = shown.value;
     const all: Group[] = [
         { id: 'overdue', title: 'Overdue', note: '', rows: overdue },
-        { id: 'next', title: overdue.length ? 'Next to pay' : 'Left to pay', note: leftNote.value, rows: next },
-        { id: 'later', title: `After ${cycle.until}`, note: `Not in the count. ${EARLY}`, rows: later },
-        { id: 'auto', title: 'Pays by itself', note: 'Dooit assumes. If one did not go through, press Not paid?', rows: [...auto.assumed, ...auto.coming] },
-        { id: 'paid', title: 'Paid', note: 'In this cycle', rows: paid },
+        { id: 'next', title: 'To pay', note: off.value ? 'Ticks are off' : 'Tick when paid', rows: next },
+        { id: 'ahead', title: 'Coming up', note: off.value ? '' : EARLY, rows: ahead },
+        { id: 'done', title: 'Done', note: assumedIn(done) ? BANK : '', rows: done },
     ];
-    // "Left to pay 0" stays: it says that he is done.
-    return all.filter(({ id, rows }) => rows.length || (id === 'next' && hero.kind === 'nothing'));
+    return all.filter(({ rows }) => rows.length);
 });
 
 const COLUMNS = [
@@ -106,7 +99,8 @@ const columns = computed(() => COLUMNS.filter(({ name }) => roomy.value || name 
                         {{ ' ' }}<span class="text-muted-foreground">{{ unbroken(row.day) }}</span>
                         <span v-if="row.alsoDay" class="block text-[13px] leading-tight text-muted-foreground">{{ unbroken(row.alsoDay) }}</span>
                     </td>
-                    <td v-if="roomy" class="text-muted-foreground">{{ row.repeats }}</td>
+                    <!-- Set days, as in "Monthly, 1st and 15th", are on the bill itself. -->
+                    <td v-if="roomy" class="text-muted-foreground" :title="row.repeats">{{ row.repeats.split(', ')[0] }}</td>
                     <td class="text-right"><Money :value="row.amount" :last="row.tick?.last" /></td>
                     <td>
                         <span class="flex justify-end" :class="{ '-mr-1': row.tick }"><BillAction :row="row" /></span>

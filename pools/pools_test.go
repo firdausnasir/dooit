@@ -112,6 +112,7 @@ func TestStates(t *testing.T) {
 		{"reached, without a date", models.Pool{GoalCents: &goal}, begin().put("2026-12-01", 150000), Reached},
 		{"no date", models.Pool{GoalCents: &goal}, begin(), NoDate},
 		{"passed", models.Pool{GoalCents: &goal, ByOn: &past}, begin(), Passed},
+		{"its last day is over, and its last cycle is not", models.Pool{GoalCents: &goal, ByOn: new(on(t, "2026-12-26"))}, begin(), Put},
 		{"the date is today", models.Pool{GoalCents: &goal, ByOn: &soon}, begin(), Put},
 		{"skipped, then enough", models.Pool{GoalCents: &goal, ByOn: &future}, begin().skipped("2026-12-29").put("2026-12-29", 20000), Done},
 		{"skipped, then too little", models.Pool{GoalCents: &goal, ByOn: &future}, begin().skipped("2026-12-29").put("2026-12-29", 100), Skipped},

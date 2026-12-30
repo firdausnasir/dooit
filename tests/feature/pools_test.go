@@ -56,13 +56,13 @@ func TestPoolWithOnlyAName(t *testing.T) {
 // 500.00 of 1,200.00 with 7 cycles left asks for 100.00.
 func holiday(t testing.TB, client *laraveltest.Client) int64 {
 	t.Helper()
-	return addPool(t, client, "Holiday", "500", "1,200", "2027-07-20")
+	return addPool(t, client, "Holiday", "500", "1,200", "7")
 }
 
 func TestOneTap(t *testing.T) {
 	client := at(t, today)
 	id := holiday(t, client)
-	addPool(t, client, "Raya", "", "300", "2027-03-05")
+	addPool(t, client, "Raya", "", "300", "3")
 	before := home(client).Savings
 	if before.Kind != "ask" || text(before.Total) != "200.00" || before.Pools != 2 || poolNames(before.Rows) != "Raya, Holiday" {
 		t.Fatalf("before: %+v", before)
@@ -86,7 +86,7 @@ func TestLessAndMore(t *testing.T) {
 	client := at(t, today)
 	id := holiday(t, client)
 	same(t, put(t, client, id, "60", false), "MYR 60.00 is in Holiday. / It still asks for MYR 40.00")
-	if row := poolsList(client).Ask[0]; text(row.Asks) != "40.00" || row.PartIn != "MYR 60.00 is in" || row.By != "by 20 Jul 2027" {
+	if row := poolsList(client).Ask[0]; text(row.Asks) != "40.00" || row.PartIn != "MYR 60.00 is in" || row.Cycles != "7 cycles left" {
 		t.Errorf("a part: %+v", row)
 	}
 	toast := put(t, client, id, "10", true)
@@ -269,7 +269,7 @@ func TestTappedTwice(t *testing.T) {
 		t.Errorf("with the rest: %+v", p.Row)
 	}
 
-	form := fields{"name": "Raya", "balance": "10", "goal": "", "by": "", "key": formKey()}
+	form := fields{"name": "Raya", "balance": "10", "goal": "", "cycles": "", "key": formKey()}
 	together(t, client, "/pools", form)
 	client.AssertDatabaseCount("pools", 2)
 	form["balance"] = "11"
@@ -371,7 +371,7 @@ func toastMethod(toast view.Toast) string { return strings.ToUpper(toast.Undo.Me
 
 func TestPoolForm(t *testing.T) {
 	client := at(t, today)
-	good := fields{"name": "Raya", "balance": "", "goal": "300", "by": "2027-03-05", "key": formKey()}
+	good := fields{"name": "Raya", "balance": "", "goal": "300", "cycles": "3", "key": formKey()}
 	with := func(key, value string) fields {
 		f := fields{}
 		for k, v := range good {
@@ -384,9 +384,9 @@ func TestPoolForm(t *testing.T) {
 		{"name", "", "Give it a name."},
 		{"balance", "x", "Only numbers, like 12.35."},
 		{"goal", "0", "A goal is more than 0.00."},
-		{"by", "2026-12-28", "Pick a date from today on."},
-		{"by", "soon", "Pick a date."},
-		{"by", "2077-12-30", "Pick a date between 29 Dec 1976 and 29 Dec 2076."},
+		{"cycles", "0", "From 1 to 600."},
+		{"cycles", "soon", "From 1 to 600."},
+		{"cycles", "601", "From 1 to 600."},
 	} {
 		if got := refused(t, client, http.MethodPost, "/pools", with(c.field, c.value), c.field); got != c.want {
 			t.Errorf("%s %q: %q", c.field, c.value, got)
@@ -394,15 +394,25 @@ func TestPoolForm(t *testing.T) {
 	}
 	id := holiday(t, client)
 	form := client.Get(poolPath(id) + "/edit").AssertInertia("Pools/Form").Prop[view.PoolForm]("form")
-	if form.Fields != (view.PoolFields{Name: "Holiday", Goal: "1,200.00", By: "2027-07-20"}) || *form.ID != id || form.Deletes != "Holiday" {
+	if form.Fields != (view.PoolFields{Name: "Holiday", Goal: "1,200.00", Cycles: "7"}) || *form.ID != id || form.Deletes != "Holiday" {
 		t.Errorf("form = %+v", form)
 	}
-	// A date that has passed is allowed on an edit.
-	send(client, poolPath(id)+"/edit", http.MethodPut, poolPath(id), fields{"name": "Trip", "goal": "1200", "by": "2026-12-20"}).
-		AssertInertia("Pools/Show").AssertProp("pool.row.state", "passed").AssertProp("pool.stage.flag", "Date passed").AssertProp("pool.row.says", "MYR 700.00 to go")
+	client.AssertDatabaseHas("pools", db.Values{"id": id, "by_on": "2027-07-24"})
+	// A new name after the cycle has changed does not move the end.
+	travel(t, client, "2027-01-26")
+	send(client, poolPath(id)+"/edit", http.MethodPut, poolPath(id), fields{"name": "Trip", "goal": "1200", "cycles": "7", "cyclesWas": "7"}).
+		AssertInertia("Pools/Show").AssertProp("pool.row.cycles", "6 cycles left")
+	client.AssertDatabaseCount("pool_plans", 1)
+	saved(t, client, http.MethodPut, poolPath(id), fields{"name": "Trip", "goal": "1200", "cycles": "7", "cyclesWas": "6"})
+	client.AssertDatabaseCount("pool_plans", 2).AssertDatabaseHas("pools", db.Values{"id": id, "by_on": "2027-08-24"})
+	// After its last cycle, the name can still change by itself.
+	travel(t, client, "2027-08-25")
+	if form := client.Get(poolPath(id) + "/edit").Prop[view.PoolForm]("form"); form.Fields.Cycles != "0" {
+		t.Errorf("form after the end = %+v", form)
+	}
+	send(client, poolPath(id)+"/edit", http.MethodPut, poolPath(id), fields{"name": "Long trip", "goal": "1200", "cycles": "0", "cyclesWas": "0"}).
+		AssertInertia("Pools/Show").AssertProp("pool.row.state", "passed").AssertProp("pool.stage.flag", "Time is up").AssertProp("pool.row.says", "MYR 700.00 to go")
 	client.AssertDatabaseCount("pool_plans", 2)
-	saved(t, client, http.MethodPut, poolPath(id), fields{"name": "Long trip", "goal": "1200", "by": "2026-12-20"})
-	client.AssertDatabaseCount("pool_plans", 2) // only the name changed
 	send(client, poolPath(id)+"/edit", http.MethodDelete, poolPath(id), nil).AssertInertia("Pools/Index").AssertFlash("toast.strong", "Long trip")
 	client.AssertDatabaseEmpty("pools").AssertDatabaseEmpty("pool_entries").AssertDatabaseEmpty("pool_plans")
 	client.Get(poolPath(id)).AssertNotFound()
@@ -413,15 +423,16 @@ func TestPoolHint(t *testing.T) {
 	id := holiday(t, client)
 	put(t, client, id, "60", false)
 	for query, want := range map[string]view.PoolHint{
-		"balance=&goal=1200&by=2027-11-30":    {Amount: "100.00", Text: "to put in each cycle, for 12 cycles."},
-		"balance=600&goal=1200&by=2027-01-05": {Amount: "600.00", Text: "to put in this cycle."},
-		"goal=1200&by=2027-07-20&pool=1":      {Amount: "100.00", Text: "to put in each cycle, for 7 cycles."},
-		"balance=x&goal=1200&by=2027-11-30":   {},
-		"goal=0&by=2027-11-30":                {},
-		"goal=100&by=2026-11-30":              {},
-		"balance=100&goal=100&by=2027-11-30":  {},
-		"goal=100":                            {},
-		"":                                    {},
+		"balance=&goal=1200&cycles=12":          {Amount: "100.00", Text: "to put in each cycle, until 24 Dec 2027."},
+		"balance=600&goal=1200&cycles=1":        {Amount: "600.00", Text: "to put in this cycle."},
+		"goal=1200&cycles=7&pool=1":             {Amount: "100.00", Text: "to put in each cycle, until 24 Jul 2027."},
+		"goal=1200&cycles=7&cyclesWas=7&pool=1": {Amount: "100.00", Text: "to put in each cycle, until 24 Jul 2027."},
+		"balance=x&goal=1200&cycles=12":         {},
+		"goal=0&cycles=12":                      {},
+		"goal=100&cycles=0":                     {},
+		"balance=100&goal=100&cycles=12":        {},
+		"goal=100":                              {},
+		"":                                      {},
 	} {
 		if got := client.Get("/api/pool-hint?" + query).AssertOK().JSON[view.PoolHint](); got != want {
 			t.Errorf("%q: %+v", query, got)

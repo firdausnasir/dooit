@@ -74,7 +74,7 @@ func TestTickAndUndo(t *testing.T) {
 	same(t, press(t, client, toast.Undo), "Undone. / It was undone already")
 }
 
-// A bill that is ticked stays under Paid until the cycle ends.
+// A bill that is ticked stays under Done until the cycle ends, and its next date is ahead.
 func TestPaidUntilTheCycleEnds(t *testing.T) {
 	client := at(t, today)
 	id := addBill(t, client, "Rent", "2027-01-01", nil)
@@ -82,13 +82,13 @@ func TestPaidUntilTheCycleEnds(t *testing.T) {
 	for _, day := range []string{today, "2027-01-24"} {
 		travel(t, client, day)
 		list := billsList(client)
-		if rowNames(list.Paid) != "Rent" || len(list.Next)+len(list.Later) != 0 || list.Paid[0].Undo == nil {
-			t.Errorf("%s: paid %q, next %q, later %q", day, rowNames(list.Paid), rowNames(list.Next), rowNames(list.Later))
+		if rowNames(list.Done) != "Rent" || len(list.Next) != 0 || rowNames(list.Ahead) != "Rent" || list.Done[0].Undo == nil {
+			t.Errorf("%s: done %q, next %q, ahead %q", day, rowNames(list.Done), rowNames(list.Next), rowNames(list.Ahead))
 		}
 	}
 	travel(t, client, "2027-01-25")
-	if list := billsList(client); rowNames(list.Next) != "Rent" || list.Next[0].Date != "Mon 1 Feb" || len(list.Paid) != 0 {
-		t.Errorf("next cycle: next %+v, paid %q", list.Next, rowNames(list.Paid))
+	if list := billsList(client); rowNames(list.Next) != "Rent" || list.Next[0].Date != "Mon 1 Feb" || len(list.Done) != 0 {
+		t.Errorf("next cycle: next %+v, done %q", list.Next, rowNames(list.Done))
 	}
 	// Now on Bill, where the Undo stays.
 	if page := billPage(client, id); len(page.Payments) != 1 || page.Payments[0].Undo == nil || page.Payments[0].Text != "Paid 29 Dec" {
@@ -128,23 +128,17 @@ func TestPaysByItself(t *testing.T) {
 	client := at(t, today)
 	id := addBill(t, client, "Gym", "2026-12-31", fields{"pays": "auto"})
 	travel(t, client, "2026-12-30")
-	if list := billsList(client); rowNames(list.Auto.Coming) != "Gym" || list.Auto.Coming[0].When != "Tomorrow" || list.Auto.First != "Gym, 31 Dec" {
-		t.Errorf("the day before: %+v", list.Auto)
-	}
-	if h := home(client); h.Hero.Kind != "auto" || *h.Auto != (view.AutoSum{Assumed: 0, All: 1}) {
-		t.Errorf("home: %+v %+v", h.Hero, h.Auto)
+	if list := billsList(client); list.Hero.Kind != "auto" || rowNames(list.Ahead) != "Gym" || list.Ahead[0].When != "Tomorrow" || !list.Ahead[0].ByItself || len(list.Done) != 0 {
+		t.Errorf("the day before: %+v", list)
 	}
 	travel(t, client, "2026-12-31")
-	if list := billsList(client); rowNames(list.Auto.Assumed) != "Gym" || list.Auto.Assumed[0].Date != "Assumed paid today" {
-		t.Errorf("on the day: %+v", list.Auto)
-	}
-	if h := home(client); *h.Auto != (view.AutoSum{Assumed: 1, All: 1}) {
-		t.Errorf("home: %+v", h.Auto)
+	if list := billsList(client); rowNames(list.Done) != "Gym" || list.Done[0].Date != "Assumed paid today" || rowNames(list.Ahead) != "Gym" || list.Ahead[0].Date != "Sun 31 Jan" {
+		t.Errorf("on the day: %+v", list)
 	}
 	client.AssertDatabaseEmpty("dues")
 
 	// Not paid after all, from today. The day after it is overdue.
-	toast := press(t, client, billsList(client).Auto.Assumed[0].NotPaid)
+	toast := press(t, client, billsList(client).Done[0].NotPaid)
 	same(t, toast, "Gym is not paid. / It is left to pay now")
 	if h := home(client); h.Hero.Count != 1 || h.Hero.Mood != "calm" || rowNames(h.Next) != "Gym" || h.Next[0].When != "Today" {
 		t.Errorf("not paid today: %+v", h)
@@ -181,8 +175,8 @@ func TestWeeklyBill(t *testing.T) {
 		}
 		tick(t, client, id, day)
 	}
-	if list := billsList(client); list.Hero.Kind != "nothing" || rowNames(list.Paid) != "Tuition" || list.Hero.Line != "Next: 29 Jan 2027" {
-		t.Errorf("after five: %+v, paid %q", list.Hero, rowNames(list.Paid))
+	if list := billsList(client); list.Hero.Kind != "nothing" || rowNames(list.Done) != "Tuition" || list.Hero.Line != "Next: 29 Jan 2027" {
+		t.Errorf("after five: %+v, done %q", list.Hero, rowNames(list.Done))
 	}
 }
 
@@ -222,7 +216,7 @@ func TestCatchUp(t *testing.T) {
 	addBill(t, client, "Electricity", "2027-01-05", fields{"amount": ""})
 	water := addBill(t, client, "Water", "2026-10-08", fields{"amount": ""})
 	addBill(t, client, "Phone", "2027-01-12", fields{"amount": "55.90"})
-	addBill(t, client, "Fee", "2027-01-16", fields{"amount": "85.00", "repeat": "3"})
+	addBill(t, client, "Fee", "2027-01-16", fields{"amount": "85.00", "every": "3"})
 	addBill(t, client, "Bus", "2026-12-20", fields{"amount": "160.00"})
 
 	before := home(client)
@@ -260,18 +254,18 @@ func TestCatchUp(t *testing.T) {
 	}
 }
 
-// Undo on the Paid list takes back what a press did to that bill only.
-func TestUndoOnThePaidList(t *testing.T) {
+// Undo on the Done list takes back what a press did to that bill only.
+func TestUndoOnTheDoneList(t *testing.T) {
 	client := at(t, today)
 	a, b := addBill(t, client, "Water", "2026-12-26", nil), addBill(t, client, "Bus", "2026-12-27", nil)
 	saved(t, client, http.MethodPost, "/ticks", fields{"dates": []fields{{"bill": a, "due": "2026-12-26"}, {"bill": b, "due": "2026-12-27"}}, "paidOn": "due"})
 	list := billsList(client)
-	if len(list.Paid) != 2 {
-		t.Fatalf("paid: %q", rowNames(list.Paid))
+	if len(list.Done) != 2 {
+		t.Fatalf("done: %q", rowNames(list.Done))
 	}
-	same(t, press(t, client, list.Paid[0].Undo), "Undone. / Bus is left to pay")
-	if list := billsList(client); rowNames(list.Paid) != "Water" || rowNames(list.Overdue) != "Bus" {
-		t.Errorf("paid %q, overdue %q", rowNames(list.Paid), rowNames(list.Overdue))
+	same(t, press(t, client, list.Done[0].Undo), "Undone. / Bus is left to pay")
+	if list := billsList(client); rowNames(list.Done) != "Water" || rowNames(list.Overdue) != "Bus" {
+		t.Errorf("done %q, overdue %q", rowNames(list.Done), rowNames(list.Overdue))
 	}
 }
 
@@ -389,14 +383,17 @@ func TestEditsKeepThePast(t *testing.T) {
 func TestBillHint(t *testing.T) {
 	client := at(t, today)
 	for query, want := range map[string]view.BillHint{
-		"due=2026-12-05&repeat=month&pays=tick": {Flag: "Overdue", Text: "since 5 Dec. Paid it? Enter the next date."},
-		"due=2026-12-05&repeat=month&pays=auto": {Text: "Assumed paid since 5 Dec"},
-		"due=2027-01-05&repeat=month&pays=tick": {},
-		"due=" + today + "&pays=tick":           {},
-		"due=2026-1":                            {},
-		"due=0001-01-01&pays=tick":              {},
-		"bill=x&due=2027-01-05":                 {},
-		"":                                      {},
+		"due=2026-12-05&repeat=month&pays=tick":                                        {Flag: "Overdue", Text: "since 5 Dec. Paid it? Enter the next date.", Dates: "Sat 5 Dec, Tue 5 Jan, 5 Feb 2027, 5 Mar 2027"},
+		"due=2026-12-05&repeat=month&pays=auto":                                        {Text: "Assumed paid since 5 Dec", Dates: "Sat 5 Dec, Tue 5 Jan, 5 Feb 2027, 5 Mar 2027"},
+		"due=2027-01-05&repeat=month&pays=tick&every=2&times=6":                        {Dates: "Tue 5 Jan, 5 Mar 2027, 5 May 2027, 5 Jul 2027", Last: "5 Nov 2027"},
+		"due=2027-01-05&repeat=once&pays=tick":                                         {Dates: "Tue 5 Jan"},
+		"due=2027-01-05&repeat=month&pays=tick&on=1&on=lastfri&times=3&weekend=before": {Dates: "Fri 29 Jan, 1 Feb 2027, 26 Feb 2027"},
+		"due=2027-01-05&repeat=month&every=0":                                          {},
+		"due=" + today + "&pays=tick":                                                  {},
+		"due=2026-1":                                                                   {},
+		"due=0001-01-01&pays=tick":                                                     {},
+		"bill=x&due=2027-01-05":                                                        {},
+		"":                                                                             {},
 	} {
 		if got := hint(t, client, query); got != want {
 			t.Errorf("%q: %+v", query, got)
@@ -538,7 +535,14 @@ func TestBillFields(t *testing.T) {
 		{fields{"due": ""}, "due", "Pick a date."},
 		{fields{"due": "2024-12-28"}, "due", "Pick a date between 29 Dec 2024 and 29 Dec 2036."},
 		{fields{"due": "2036-12-30"}, "due", "Pick a date between 29 Dec 2024 and 29 Dec 2036."},
-		{fields{"repeat": "25"}, "repeat", "Pick how often it comes."},
+		{fields{"repeat": "3"}, "repeat", "Pick how often it comes."},
+		{fields{"every": "121"}, "every", "From 1 to 120."},
+		{fields{"repeat": "day", "every": "0"}, "every", "From 1 to 365."},
+		{fields{"repeat": "year", "every": "x"}, "every", "From 1 to 10."},
+		{fields{"on": []string{"1", "5fri"}}, "on", "Pick the days again."},
+		{fields{"on": []string{"32"}}, "on", "Pick the days again."},
+		{fields{"weekend": "never"}, "weekend", "Pick what a weekend does."},
+		{fields{"times": "1000"}, "times", "From 1 to 999."},
 		{fields{"pays": "card"}, "pays", "Pick how it is paid."},
 		{fields{"amount": "12,5"}, "amount", "Use a dot for the cents, like 12.35."},
 		{fields{"ends": "soon"}, "ends", "Pick a date."},
@@ -549,7 +553,7 @@ func TestBillFields(t *testing.T) {
 			t.Errorf("%v: %q", c.with, got)
 		}
 	}
-	id := addBill(t, client, "  Rent   and  more ", "2027-01-01", fields{"repeat": "12", "note": "example.com/pay", "subscription": true, "amount": ""})
+	id := addBill(t, client, "  Rent   and  more ", "2027-01-01", fields{"repeat": "year", "note": "example.com/pay", "subscription": true, "amount": ""})
 	client.AssertDatabaseHas("bills", db.Values{"id": id, "name": "Rent and more", "repeat_every": 12, "repeat_unit": "month", "amount_cents": nil, "subscription": true, "currency": "MYR"})
 	page := billPage(client, id)
 	if page.Note == nil || text(page.Note.Link) != "https://example.com/pay" || page.Row.Repeats != "Yearly" {
@@ -609,9 +613,53 @@ func TestBillRowNames(t *testing.T) {
 	client := at(t, today)
 	addBill(t, client, "Water", today, nil)
 	raw := client.Get("/bills").Prop[map[string]json.RawMessage]("list.next.0")
-	for _, name := range []string{"id", "name", "subscription", "repeats", "amount", "when", "date", "day", "also", "alsoDay", "overdue", "tick", "undo", "notPaid"} {
+	for _, name := range []string{"id", "name", "subscription", "byItself", "repeats", "amount", "tile", "when", "date", "day", "also", "alsoDay", "overdue", "tick", "undo", "notPaid"} {
 		if _, ok := raw[name]; !ok {
 			t.Errorf("a row has no %s", name)
 		}
+	}
+}
+
+// A schedule of his own, from the form to the screens and back.
+func TestBillWithItsOwnSchedule(t *testing.T) {
+	client := at(t, today)
+	id := addBill(t, client, "Cleaner", "2027-01-01", fields{"on": []string{"1", "last", "2fri"}, "weekend": "after"})
+	client.AssertDatabaseHas("bills", db.Values{"id": id, "repeat_unit": "month", "repeat_every": 1, "repeat_on": "1,last,2fri", "weekend": "after", "starts_on": "2027-01-01"})
+	page := billPage(client, id)
+	if page.Row.Repeats != "Monthly, 1st, last day and 2nd Friday" || page.Weekend != "On a weekend, the Monday after" || page.Stage.Top != "Next, Fri 1 Jan" {
+		t.Errorf("page = %+v", page)
+	}
+	tick(t, client, id, "2027-01-01", "2027-01-08")
+	if row := home(client).Ahead[0]; row.Day != "1 Feb 2027" { // the last day of January is a Sunday
+		t.Errorf("row = %+v", row)
+	}
+	// Saved without a change, nothing moves.
+	before := rows(t, client)
+	editBill(t, client, id, nil)
+	if after := rows(t, client); after != before {
+		t.Errorf("saved again:\n%s\nwant\n%s", after, before)
+	}
+	editBill(t, client, id, fields{"repeat": "week", "every": "6", "on": []string{}, "weekend": "keep"})
+	if page := billPage(client, id); page.Row.Repeats != "Every 6 weeks" || len(page.Payments) != 2 || page.Weekend != "" {
+		t.Errorf("every 6 weeks: %+v", page)
+	}
+}
+
+// A bill with one date keeps it, also when it is opened after it was paid.
+func TestBillThatComesOnce(t *testing.T) {
+	client := at(t, today)
+	id := addBill(t, client, "Deposit", "2027-01-05", fields{"repeat": "once"})
+	tick(t, client, id, "2027-01-05")
+	travel(t, client, "2027-02-01")
+	if f := editForm(t, client, id, nil); f["repeat"] != "once" || f["ends"] != "" {
+		t.Errorf("form = %+v", f)
+	}
+	editBill(t, client, id, fields{"name": "Deposit, new"})
+	if list := billsList(client); rowNames(list.Ended) != "Deposit, new" || list.Ended[0].Repeats != "Once" {
+		t.Errorf("ended = %+v", list.Ended)
+	}
+	editBill(t, client, id, fields{"due": "2027-02-10"})
+	if list := billsList(client); rowNames(list.Next) != "Deposit, new" || len(billPage(client, id).Payments) != 1 {
+		t.Errorf("due again: %+v", list)
 	}
 }

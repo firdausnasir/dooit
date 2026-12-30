@@ -53,7 +53,7 @@ func owned(route *routing.Router) {
 
 	route.Get("/", home.Index).Name("home") // Laravel sends someone who is logged in to this name
 
-	route.Get("/bills", bills.Index).Name("bills.index")
+	route.Get("/bills", home.Moved).Name("bills.index")
 	route.Get("/bills/create", bills.Create).Name("bills.create")
 	route.Post("/bills", bills.Store).Name("bills.store")
 	route.Get("/bills/{bill}", bills.Show).Name("bills.show")

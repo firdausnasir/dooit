@@ -118,11 +118,8 @@ func TestRows(t *testing.T) {
 	for name, got := range map[string][2]string{
 		"overdue": {names(list.Overdue), "Water School bus"},
 		"next":    {names(list.Next), "Rent"},
-		"later":   {names(list.Later), "Road tax"},
-		"assumed": {names(list.Auto.Assumed), "Gym"},
-		"coming":  {names(list.Auto.Coming), "News"},
-		"first":   {list.Auto.First, "News, 2 Jan"},
-		"paid":    {names(list.Paid), "Internet"},
+		"ahead":   {names(list.Ahead), "News Gym Internet Road tax"},
+		"done":    {names(list.Done), "Gym Internet"},
 		"ended":   {names(list.Ended), "Course"},
 	} {
 		if got[0] != got[1] {
@@ -137,10 +134,10 @@ func TestRows(t *testing.T) {
 		{list.Overdue[0], "3 unpaid since 8 Oct", "", "", "Also due 8 Jan", "Also due 8 Jan", "many"},
 		{list.Overdue[1], "Overdue, 20 Dec", "", "", "Also due 20 Jan, MYR 40.00", "Also due 20 Jan", "one"},
 		{list.Next[0], "In 3 days", "Fri 1 Jan", "1 Jan", "", "", "one"},
-		{list.Later[0], "In 2 months", "18 Mar 2027", "18 Mar 2027", "", "", "one"},
-		{list.Auto.Assumed[0], "", "Assumed paid today", "Assumed paid today", "", "", ""},
-		{list.Auto.Coming[0], "In 4 days", "Sat 2 Jan", "2 Jan", "", "", ""},
-		{list.Paid[0], "", "Paid today, next 29 Jan", "Paid today, next 29 Jan", "", "", ""},
+		{list.Ahead[3], "In 2 months", "18 Mar 2027", "18 Mar 2027", "", "", "one"},
+		{list.Done[0], "", "Assumed paid today", "Assumed paid today", "", "", ""},
+		{list.Ahead[0], "In 4 days", "Sat 2 Jan", "2 Jan", "", "", ""},
+		{list.Done[1], "", "Paid today", "Paid today", "", "", ""},
 		{list.Ended[0], "", "Ended 5 Dec", "Ended 5 Dec", "", "", ""},
 	} {
 		r, tick := c.row, ""
@@ -151,30 +148,30 @@ func TestRows(t *testing.T) {
 			t.Errorf("%s: got %+v, tick %q", r.Name, r, tick)
 		}
 	}
-	if !list.Later[0].Tick.Early || list.Next[0].Tick.Early {
+	if !list.Ahead[2].Tick.Early || list.Next[0].Tick.Early {
 		t.Error("only a bill after this cycle is ticked early")
 	}
 	if c := list.CatchUp; c == nil || c.Bills != 2 || c.Payments != 4 {
 		t.Errorf("catch up: %+v", c)
 	}
-	if u := list.Paid[0].Undo; u == nil || u.URL != "/bills/5/ticks/b1" || u.Method != "delete" {
+	if u := list.Done[1].Undo; u == nil || u.URL != "/bills/5/ticks/b1" || u.Method != "delete" {
 		t.Errorf("undo: %+v", u)
 	}
-	if n := list.Auto.Assumed[0].NotPaid; n == nil || n.URL != "/bills/6/dues/2026-12-29/not-paid" || n.Method != "post" {
+	if n := list.Done[0].NotPaid; n == nil || n.URL != "/bills/6/dues/2026-12-29/not-paid" || n.Method != "post" {
 		t.Errorf("not paid: %+v", n)
 	}
 }
 
-// A yearly bill that is ticked early is under Paid, and next cycle after it again.
+// A yearly bill that is ticked early is under Done, and its next date is ahead.
 func TestYearlyTickedEarly(t *testing.T) {
 	tick := []models.Due{ticked(t, "2027-03-18", "2026-12-29")}
 	now := Bills(at(t, "2026-12-29").withDues("Road tax", "2027-03-18", tick, yearly).state)
-	if len(now.Paid) != 1 || now.Paid[0].Date != "Paid today, next 18 Mar 2028" {
-		t.Errorf("this cycle: %+v", now.Paid)
+	if len(now.Done) != 1 || now.Done[0].Date != "Paid today" || names(now.Ahead) != "Road tax" || now.Ahead[0].Date != "18 Mar 2028" {
+		t.Errorf("this cycle: %+v, ahead %+v", now.Done, now.Ahead)
 	}
 	after := Bills(at(t, "2027-01-25").withDues("Road tax", "2027-03-18", tick, yearly).state)
-	if len(after.Later) != 1 || after.Later[0].Date != "18 Mar 2028" {
-		t.Errorf("next cycle: %+v", after.Later)
+	if len(after.Done) != 0 || len(after.Ahead) != 1 || after.Ahead[0].Date != "18 Mar 2028" {
+		t.Errorf("next cycle: %+v", after.Ahead)
 	}
 }
 
@@ -282,15 +279,15 @@ func TestPools(t *testing.T) {
 		flag, top, money, word, li string
 		skipLabel                  string
 	}{
-		{"put", at(t, today).pool("A", goal, by, only), "put", "", "200.00", "", "To put in this cycle", "200.00", "", "Goal by 20 Jul 2027", "Skip this cycle"},
-		{"a part", at(t, today).pool("A", goal, by, put(15000)), "put", "", "50.00", "", "Still to put in this cycle", "50.00", "", "MYR 150.00 is in. Goal by 20 Jul 2027", "Skip the rest"},
-		{"done", at(t, today).pool("A", goal, by, put(20000)), "done", "Done for this cycle", "", "", "This cycle", "", "Done", "MYR 200.00 is in. Goal by 20 Jul 2027", ""},
-		{"skipped", at(t, today).pool("A", goal, by, only, skip), "skipped", "Skipped this cycle", "", "", "This cycle", "", "Skipped", "Nothing put in. Goal by 20 Jul 2027", ""},
-		{"rest skipped", at(t, today).pool("A", goal, by, put(15000), skip), "skipped", "Skipped this cycle", "", "", "This cycle", "", "Skipped", "MYR 150.00 is in. Goal by 20 Jul 2027", ""},
+		{"put", at(t, today).pool("A", goal, by, only), "put", "", "200.00", "", "To put in this cycle", "200.00", "", "7 cycles left, until 24 Jul 2027", "Skip this cycle"},
+		{"a part", at(t, today).pool("A", goal, by, put(15000)), "put", "", "50.00", "", "Still to put in this cycle", "50.00", "", "MYR 150.00 is in. 7 cycles left, until 24 Jul 2027", "Skip the rest"},
+		{"done", at(t, today).pool("A", goal, by, put(20000)), "done", "Done for this cycle", "", "", "This cycle", "", "Done", "MYR 200.00 is in. 6 more cycles, until 24 Jul 2027", ""},
+		{"skipped", at(t, today).pool("A", goal, by, only, skip), "skipped", "Skipped this cycle", "", "", "This cycle", "", "Skipped", "Nothing put in. 6 more cycles, until 24 Jul 2027", ""},
+		{"rest skipped", at(t, today).pool("A", goal, by, put(15000), skip), "skipped", "Skipped this cycle", "", "", "This cycle", "", "Skipped", "MYR 150.00 is in. 6 more cycles, until 24 Jul 2027", ""},
 		{"reached", at(t, today).pool("A", 60000, by, only), "reached", "Goal reached", "", "", "This pool", "", "Goal reached", "MYR 600.00 is in it", ""},
 		{"no goal", at(t, today).pool("A", 0, "", only), "no-goal", "No goal", "", "", "In it now", "600.00", "", "No goal", ""},
-		{"no date", at(t, today).pool("A", goal, "", only), "no-date", "MYR 1,400.00 to go", "", "", "To go", "1,400.00", "", "No date", ""},
-		{"passed", at(t, today).pool("A", goal, "2026-12-20", only), "passed", "MYR 1,400.00 to go", "", "Date passed", "20 Dec 2026", "1,400.00", "", "to go", ""},
+		{"no date", at(t, today).pool("A", goal, "", only), "no-date", "MYR 1,400.00 to go", "", "", "To go", "1,400.00", "", "No number of cycles", ""},
+		{"passed", at(t, today).pool("A", goal, "2026-12-20", only), "passed", "MYR 1,400.00 to go", "", "Time is up", "since 24 Dec", "1,400.00", "", "to go", ""},
 	} {
 		page := Pool(c.scene.state, c.scene.state.Pools[0])
 		text := func(p *string) string {
@@ -352,12 +349,12 @@ func TestPoolCycles(t *testing.T) {
 // The interface reads every list without asking whether it is there.
 func TestListsAreNeverNull(t *testing.T) {
 	s := at(t, "2026-12-29").bill("Rent", "2027-01-01").pool("A", 0, "", nil).state
-	for name, props := range map[string]any{"home": Home(s), "bills": Bills(s), "bill": Bill(s, s.Bills[0]), "form": BillFormOf(s, nil), "pools": Pools(s), "pool": Pool(s, s.Pools[0]), "settings": Settings(s)} {
+	for name, props := range map[string]any{"savings": SavingsOf(s), "bills": Bills(s), "bill": Bill(s, s.Bills[0]), "form": BillFormOf(s, nil), "pools": Pools(s), "pool": Pool(s, s.Pools[0]), "settings": Settings(s)} {
 		text, err := json.Marshal(props)
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, list := range []string{"overdue", "next", "later", "assumed", "coming", "paid", "ended", "payments", "ask", "others", "closed", "cycles", "entries", "rows", "days", "repeats", "dates", "groups"} {
+		for _, list := range []string{"overdue", "next", "ahead", "done", "ended", "payments", "ask", "others", "closed", "cycles", "entries", "rows", "days", "dates", "groups"} {
 			if strings.Contains(string(text), `"`+list+`":null`) {
 				t.Errorf("%s: %s is null", name, list)
 			}

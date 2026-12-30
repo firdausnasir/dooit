@@ -14,9 +14,9 @@ Read `<docs>/inertia.md` (find `<docs>` with `.agents/skills/writing-laravel-go-
 - `resources/js/layouts/AppLayout.vue`: the menu, the windows and the messages. It stays while pages change. `AuthLayout.vue` is the screen around the pages under `pages/Auth/`, which have no menu.
 - `resources/js/types.ts`: what the server sends. The Go structs that fill the props have to match it.
 - `resources/js/components/`: the app's own parts.
-  - Stages: `CountStage` is how many bills are left, `PoolStage` is what is still to put in, and `Band` is the small stage of one bill, one pool or the cycle.
+  - Stages: `CountStage` is how many bills are left, and is the top of the first screen. `PoolStage` is what is still to put in, and `Band` is the small stage of one bill, one pool or the cycle.
   - Presses: `Tick` is the ring of a bill, and `BillAction` picks between the ring, "Not paid?" and "Undo". `PutButton` and `OtherAmount` are the presses of a pool.
-  - Lists: `Rows` and `Row` are every plain list. `BillRow` is a bill on a phone and on Home, `BillTable` is all bills on a desktop, and `PoolRow` is a pool everywhere.
+  - Lists: `Rows` and `Row` are every plain list. `BillRow` is a bill on a phone, with its date in a `DateTile`, `BillTable` is all bills on a desktop, and `PoolRow` is a pool everywhere. `Savings` is the pools under the bills.
   - Pages: `Split` is the body of a desktop page. `BillsDesk` and `PoolsDesk` put a bill, a pool or a form beside the whole list.
   - Forms: `FormFrame` with `TextField`, `MoneyField`, `PasswordField` and `Choice`.
 - `resources/js/components/windows/`: one file for each window, on top of `Modal`, which is a drawer on a phone and a window on a desktop.
@@ -27,7 +27,9 @@ Read `<docs>/inertia.md` (find `<docs>` with `.agents/skills/writing-laravel-go-
 ## Who Dooit is
 
 - A frank friend with two eyes on your duit. The eyes of the logo are alive (`Eyes`): they follow the pointer, and shut while a password is typed. Use them where Dooit speaks or waits: an empty screen, the login, a stage. Do not add a second mascot.
-- Dooit answers one question: what is left to pay before the cycle ends. The count of bills is the hero. It stands on the stage (`stage`, with `Aurora` inside it), a dark room in both themes. A screen has one stage at most, and nothing on it is larger than its number.
+- Bills come first, pools second. The first screen (`Bills/Index`, at `/`) has every bill on it: Overdue, To pay, Coming up, Done. The pools stand under them on a phone and beside them on a desktop, in small type and with quiet buttons. Never put a pool, or a sum of pools, above a bill.
+- The end of a cycle never hides a bill. "Coming up" has the next date of every bill that has nothing to pay now, in this cycle or after it. When the cycle is clear, the count is about the bills due in the next seven days.
+- Dooit answers one question: what is left to pay. The count of bills is the hero. It stands on the stage (`stage`, with `Aurora` inside it), a dark room in both themes. A screen has one stage at most, and nothing on it is larger than its number.
 - Few words. A row says what it is, when, and how much. Do not explain what the screen already shows.
 - Dooit keeps the record and moves no money, so a press is in the words of something already done: "I put in 200.00", "Mark paid".
 
@@ -54,6 +56,7 @@ The colours are tokens in `resources/css/app.css`. Do not create a `tailwind.con
 
 - The phone and the desktop are two uses. On a phone he ticks with a thumb. On a desktop he adds and edits many bills side by side. `wide` from `lib/wide.ts` picks one with `v-if`. Never draw both and hide one with CSS: a screen reader would meet everything twice.
 - Every page is as wide as the menu: `main` in `AppLayout` sets the width. Do not give a page a `max-w-*` of its own.
+- On a desktop the list is on the left, and what he opened, or what the page is about, is at the right of it (`Split`).
 - The ring and the button of a pool stand at the right end, in the same place on every row and every screen. A row never puts something else there.
 - Nothing moves when its content changes. A part of a stage, a hint under a field and the two answers of "Put money in" keep their height when they have nothing to say.
 - A list has to read the same with two rows and with forty, with a name of sixty letters, and at 320 px. It is a list of rows, not a row of pictures.

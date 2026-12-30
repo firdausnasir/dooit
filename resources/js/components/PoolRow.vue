@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// One pool in a list. On Home it is what to put in. On Pools it also has its balance and
-// the day it last changed. A pool that asks for nothing is a lower row with one quiet
+// One pool in a list. Under the bills it is one low row with what to put in: another amount
+// is on the page of the pool. On Pools it also has its balance and the day it last changed. A pool that asks for nothing is a lower row with one quiet
 // button. The button stands at the right end of all of them.
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
@@ -14,7 +14,7 @@ import { pathOf, reopen } from '@/lib/pools';
 import { wide } from '@/lib/wide';
 import type { PoolRow } from '@/types';
 
-const props = defineProps<{ pool: PoolRow; place: 'home' | 'pools'; on?: boolean }>();
+const props = defineProps<{ pool: PoolRow; place: 'bills' | 'pools'; on?: boolean }>();
 const off = useOff();
 
 // One order in the document for all of them: the name, the button or buttons, the sums.
@@ -40,15 +40,14 @@ const POOLS = {
     press: 'col-start-2 max-xl:row-span-2 grid justify-items-center *:first:w-full xl:col-start-3',
     sums: 'grid gap-y-1.5 max-xl:col-start-1 xl:col-start-2 xl:row-start-1',
 };
-const LOOKS = {
-    home: { ask: { row: 'min-h-18 grid-cols-[minmax(0,1fr)_auto] gap-5', name: WIDE, press: 'flex flex-row-reverse items-center gap-5', sums: '' } },
-    pools: { ask: { ...POOLS, row: `min-h-27 ${POOLS.row}` }, rest: { ...POOLS, row: `min-h-22 ${POOLS.row}` } },
-};
+const LOW = { row: 'min-h-16 grid-cols-[minmax(0,1fr)_auto] gap-3 py-1.5', name: WIDE, press: '', sums: '' };
+const DESK = { ask: { ...POOLS, row: `min-h-27 ${POOLS.row}` }, rest: { ...POOLS, row: `min-h-22 ${POOLS.row}` } };
 const look = computed(() => {
     const kind = props.pool.asks ? 'ask' : 'rest';
-    if (!wide.value) return PHONE[kind];
-    return props.place === 'home' ? LOOKS.home.ask : LOOKS.pools[kind];
+    if (props.place === 'bills') return LOW;
+    return wide.value ? DESK[kind] : PHONE[kind];
 });
+const other = computed(() => !!props.pool.asks && props.place === 'pools');
 const passed = computed(() => props.pool.state === 'passed');
 </script>
 
@@ -72,20 +71,20 @@ const passed = computed(() => props.pool.state === 'passed');
             class="flex rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             :class="look.name"
         >
-            <span class="min-w-0 text-base leading-snug" :class="place === 'home' ? 'font-medium' : 'font-semibold'"><Name :name="pool.name" /></span>
+            <span class="min-w-0 text-base leading-snug" :class="place === 'bills' ? 'font-medium' : 'font-semibold'"><Name :name="pool.name" /></span>
             <span v-if="pool.asks" class="text-[13px] leading-snug text-muted-foreground">
                 <b v-if="pool.partIn" class="font-semibold text-foreground">{{ pool.partIn }}</b>
-                <template v-else>{{ pool.by }}</template>
+                <template v-else>{{ pool.cycles }}</template>
             </span>
             <span v-else class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] leading-snug font-medium"
-                ><span v-if="passed" class="flag">Date passed</span>{{ pool.says }}</span
+                ><span v-if="passed" class="flag">Time is up</span>{{ pool.says }}</span
             >
         </Link>
         <div :class="look.press">
             <!-- The amount is the main press. On a phone it stands at the right, after the quiet one. -->
-            <OtherAmount v-if="pool.asks && !wide" :pool="pool" />
-            <PutButton :pool="pool" />
-            <OtherAmount v-if="pool.asks && wide" :pool="pool" />
+            <OtherAmount v-if="other && !wide" :pool="pool" />
+            <PutButton :pool="pool" :quiet="place === 'bills'" />
+            <OtherAmount v-if="other && wide" :pool="pool" />
         </div>
         <div v-if="place === 'pools'" class="text-[13px] leading-snug text-muted-foreground" :class="look.sums">
             <Fill v-if="pool.asks && pool.fill !== null" class="col-span-full" :class="{ 'row-start-2': wide }" :value="pool.fill" />

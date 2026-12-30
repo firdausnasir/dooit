@@ -2,7 +2,7 @@
 // The parts that never move: the menu, at the top of a desktop and in reach of the thumb
 // on a phone. A form on a phone has its own buttons there instead.
 import { Link, router, usePage } from '@inertiajs/vue3';
-import { House, PiggyBank, ReceiptText, Settings } from '@lucide/vue';
+import { PiggyBank, ReceiptText, Settings } from '@lucide/vue';
 import { computed, onMounted, onUnmounted } from 'vue';
 import Dialogs from '@/components/Dialogs.vue';
 import Logo from '@/components/Logo.vue';
@@ -13,14 +13,14 @@ import { notice, start } from '@/lib/fresh';
 import { wide } from '@/lib/wide';
 
 const PLACES = [
-    { to: '/', name: 'Home', icon: House },
-    { to: '/bills', name: 'Bills', icon: ReceiptText },
+    { to: '/', name: 'Bills', icon: ReceiptText },
     { to: '/pools', name: 'Pools', icon: PiggyBank },
     { to: '/settings', name: 'Settings', icon: Settings },
 ];
 
 const page = usePage();
-const here = computed(() => `/${page.url.split(/[/?#]/)[1] ?? ''}`);
+// The bills are the first screen, and one bill is under /bills.
+const here = computed(() => `/${page.url.split(/[/?#]/)[1] ?? ''}`.replace(/^\/bills$/, '/'));
 const isForm = computed(() => page.component.endsWith('/Form'));
 
 notice(page);

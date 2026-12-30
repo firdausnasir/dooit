@@ -14,7 +14,7 @@ const off = useOff();
 </script>
 
 <template>
-    <Head title="Home" />
+    <Head title="Bills" />
     <section
         class="stage -mx-4 min-h-160 rounded-b-[2.25rem] px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-8 sm:-mx-6 sm:px-6 lg:mx-0 lg:rounded-[2.25rem] lg:p-14"
         data-mood="less"

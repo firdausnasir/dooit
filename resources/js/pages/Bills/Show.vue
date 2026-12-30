@@ -13,11 +13,11 @@ defineProps<BillsShowProps>();
 
 <template>
     <BillsDesk v-if="wide" :list="list" :on="bill.row.id" :tab="bill.row.name" quiet>
-        <ItemHeader :title="bill.row.name" back="/bills" label="Back to all bills"><EditLink :to="`/bills/${bill.row.id}/edit`" /></ItemHeader>
+        <ItemHeader :title="bill.row.name" back="/" label="Back to all bills"><EditLink :to="`/bills/${bill.row.id}/edit`" /></ItemHeader>
         <BillDetails :key="bill.row.id" :bill="bill" />
     </BillsDesk>
     <template v-else>
-        <PageHeader :title="bill.row.name" back="/bills">
+        <PageHeader :title="bill.row.name" back="/">
             <template #action><EditLink :to="`/bills/${bill.row.id}/edit`" /></template>
         </PageHeader>
         <div class="space-y-6">

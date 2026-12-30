@@ -33,23 +33,26 @@ export interface CycleNow {
 
 // ---------- Bills
 
-/** The large count on Home and on Bills. */
+/** The large count above the bills. */
 export interface Hero {
-    /** left: count is above 0. nothing: all ticked. auto: no bill to tick. none: no bill yet. */
-    kind: 'left' | 'nothing' | 'auto' | 'none';
+    /**
+     * left: count is above 0. soon: nothing is left in this cycle, and count is what is due
+     * in the week after it. nothing: all ticked. auto: no bill to tick. none: no bill yet.
+     */
+    kind: 'left' | 'soon' | 'nothing' | 'auto' | 'none';
     count: number;
     /** Digits of the longest count this cycle can show. Sets the size, so 10 to 9 moves nothing. */
     digits: number;
     mood: Mood;
     /** Two lines: "bills left" and "to pay". */
     words: [string, string];
-    /** "2 overdue", "None overdue" or empty. Bold, in front of line. */
+    /** "2 overdue", "None overdue", "In 2 days" or empty. Bold, in front of line. */
     lead: string;
     /** "until 24 Jan", "Next: 3 Feb", "Your bills pay themselves". */
     line: string;
 }
 
-/** What is left to pay. sum is null when no amount is known. */
+/** The money of the bills in the count. sum is null when no amount is known. */
 export interface Left {
     sum: Money | null;
     /** "+ 2 that vary", "2 that vary" when sum is null, or empty. */
@@ -74,16 +77,26 @@ export interface Tick {
     dates: TickDate[];
 }
 
+export interface Tile {
+    month: string; // Jan
+    day: string; // 1
+    week: string; // Fri, or empty when it is far away
+}
+
 export interface BillRow {
     id: number;
     name: string;
     subscription: boolean;
-    repeats: string; // Weekly, Monthly, Every 3 months, Yearly
+    /** Still to come, and nothing to tick. */
+    byItself: boolean;
+    repeats: string; // Weekly, Every 10 days, Monthly, 1st and 15th
     /** null: it varies. */
     amount: Money | null;
-    /** Strong: "In 3 days", "3 unpaid since 8 Oct", "Overdue, 5 Dec". Empty on a Paid row. */
+    /** The due date. null when it is done or ended. */
+    tile: Tile | null;
+    /** Strong: "In 3 days", "3 unpaid since 8 Oct", "Overdue, 5 Dec". Empty when it is done. */
     when: string;
-    /** Phone, after when: "Fri 1 Jan", "18 Mar 2027", "Assumed paid 5 Jan", "Paid today, next 29 Jan". */
+    /** Phone, after when: "Fri 1 Jan", "18 Mar 2027", "Assumed paid 5 Jan", "Paid today". */
     date: string;
     /** Table: the same without the weekday. */
     day: string;
@@ -93,7 +106,7 @@ export interface BillRow {
     alsoDay: string;
     overdue: boolean;
     tick: Tick | null;
-    /** On a Paid row. */
+    /** On a paid row. */
     undo: Change | null;
     /** On an assumed payment: the button "Not paid?". */
     notPaid: Change | null;
@@ -106,7 +119,7 @@ export interface CatchUp {
     groups: { bill: number; name: string; last: Money | ''; dates: TickDate[] }[];
 }
 
-/** Everything on Bills. Bills/Show and Bills/Form have it too, for the table beside them. */
+/** Every bill. Bills/Show and Bills/Form have it too, for the table beside them. */
 export interface BillsList {
     hero: Hero;
     left: Left;
@@ -116,16 +129,10 @@ export interface BillsList {
     /** Only with two or more overdue bills. */
     catchUp: CatchUp | null;
     next: BillRow[];
-    later: BillRow[];
-    auto: {
-        /** Assumed paid in this cycle, by date. */
-        assumed: BillRow[];
-        /** Still to come, by date. */
-        coming: BillRow[];
-        /** "News, 2 Jan", or empty. */
-        first: string;
-    };
-    paid: BillRow[];
+    /** The next date of every bill that is not in overdue or next, also after this cycle. */
+    ahead: BillRow[];
+    /** Paid or assumed paid in this cycle, newest first. The same bill is in ahead too. */
+    done: BillRow[];
     ended: BillRow[];
 }
 
@@ -157,6 +164,7 @@ export interface BillPage {
     };
     payments: Payment[]; // newest first
     howPaid: string; // I tick it, Pays by itself
+    weekend: string; // On a weekend, the Monday after. Or empty
     ends: string; // Ends 5 Mar, or empty
     ended: boolean;
     note: { text: string; link: string | null } | null;
@@ -165,11 +173,18 @@ export interface BillPage {
 export interface BillFields {
     name: string;
     due: Day | '';
-    repeat: string;
+    repeat: 'once' | 'day' | 'week' | 'month' | 'year';
+    /** How many of them, as he typed it. */
+    every: string;
+    /** Set days of a month: 15, last, 2fri, lastfri. Empty: the day of due. */
+    on: string[];
+    weekend: 'keep' | 'before' | 'after';
     pays: 'tick' | 'auto';
     amount: string;
     subscription: boolean;
     ends: Day | '';
+    /** In place of ends: how many times it still comes. */
+    times: string;
     note: string;
 }
 
@@ -181,7 +196,6 @@ export interface BillForm {
     dueMin: Day;
     dueMax: Day;
     today: Day;
-    repeats: { value: string; label: string }[];
     /** "22 bills saved", or empty. */
     saved: string;
     /** What a delete takes with it: "Water and 5 past payments", or empty. */
@@ -196,6 +210,10 @@ export interface BillHint {
     text: string;
     /** "3 overdue dates go away when you save", or empty. */
     replaces: string;
+    /** The first dates: "Fri 1 Jan, 1 Feb 2027". Empty while the form cannot be read. */
+    dates: string;
+    /** The last date, when there are more than in dates. */
+    last: string;
 }
 
 // ---------- Pools
@@ -210,8 +228,8 @@ export interface PoolRow {
     seen: string;
     /** Still to put in this cycle. null in every state but "put". */
     asks: Money | null;
-    /** "by 5 Mar 2027", or empty. */
-    by: string;
+    /** "7 cycles left", "Last cycle", "6 more cycles" once this one is done. Or empty. */
+    cycles: string;
     /** "MYR 150.00 is in" when a part is in and it still asks, or empty. */
     partIn: string;
     /** "Done for this cycle", "MYR 300.00 to go", "Goal reached", "No goal". Empty in state "put". */
@@ -258,13 +276,13 @@ export interface PoolPage {
     row: PoolRow;
     stage: {
         mood: Mood;
-        /** "Date passed", on the pink flag in front of top, or empty. */
+        /** "Time is up", on the pink flag in front of top, or empty. */
         flag: string;
         top: string; // To put in this cycle, This cycle, In it now
         /** One of the two is there. */
         money: Money | null;
         word: string; // Done, Skipped, Goal reached
-        line: string; // MYR 150.00 is in. Goal by 20 Jul 2027
+        line: string; // MYR 150.00 is in. 7 cycles left, until 24 Jul 2027
     };
     /** "Skip this cycle", "Skip the rest", or empty when nothing is still to put in. */
     skipLabel: string;
@@ -278,13 +296,13 @@ export interface PoolFields {
     name: string;
     balance: string; // only for a new pool
     goal: string;
-    by: Day | '';
+    /** To reach the goal in, with this one. */
+    cycles: string;
 }
 
 export interface PoolForm {
     id: number | null;
     fields: PoolFields;
-    today: Day;
     deletes: string;
 }
 
@@ -292,40 +310,29 @@ export interface PoolForm {
 export interface PoolHint {
     /** "400.00", or empty. */
     amount: Money | '';
-    /** "to put in each cycle, for 21 cycles." */
+    /** "to put in each cycle, until 24 Jul 2027." */
     text: string;
 }
 
 // ---------- The props of each page
 
-export interface HomeIndexProps {
-    hero: Hero;
-    left: Left;
-    cycle: CycleNow;
-    overdue: BillRow[];
-    catchUp: CatchUp | null;
-    /** Five, and any more on the same day as the fifth. */
-    next: BillRow[];
-    /** How many more there are in Bills. 0: no link. */
+/** The pools under the bills. */
+export interface Savings {
+    /** empty: no pool. quiet: nothing is suggested. ask: rows. done: all in or skipped. */
+    kind: 'empty' | 'quiet' | 'ask' | 'done';
+    total: Money | null;
+    /** Into how many pools. */
+    pools: number;
+    rows: PoolRow[]; // up to five
+    /** Active pools that are not in rows. */
     more: number;
-    savings: {
-        /** empty: no pool. quiet: nothing is suggested. ask: rows. done: all in or skipped. */
-        kind: 'empty' | 'quiet' | 'ask' | 'done';
-        total: Money | null;
-        /** Into how many pools. */
-        pools: number;
-        rows: PoolRow[]; // up to five
-        /** Active pools that are not in rows. */
-        more: number;
-    };
-    /** null without a bill that pays by itself. */
-    auto: { assumed: number; all: number } | null;
 }
 export interface HomeFirstProps {
     cycle: CycleNow;
 }
 export interface BillsIndexProps {
     list: BillsList;
+    savings: Savings;
 }
 export interface BillsShowProps {
     list: BillsList;

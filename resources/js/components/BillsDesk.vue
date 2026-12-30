@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Bills on a desktop: the table on the right, and on the left the count, one bill or the
-// form. The table stays when he goes from one to the other.
+// Bills on a desktop: the table on the left, and at the right of it the count with the
+// pools, one bill or the form. The table stays when he goes from one to the other.
 import AddLink from '@/components/AddLink.vue';
 import BillTable from '@/components/BillTable.vue';
 import Nothing from '@/components/Nothing.vue';

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Pools on a desktop: the lists on the right, and on the left the total, one pool or the
-// form. The lists stay when he goes from one to the other.
+// Pools on a desktop: the lists on the left, and at the right of them the total, one pool
+// or the form. The lists stay when he goes from one to the other.
 import AddLink from '@/components/AddLink.vue';
 import OfflineBar from '@/components/OfflineBar.vue';
 import PageHeader from '@/components/PageHeader.vue';

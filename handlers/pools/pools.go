@@ -80,7 +80,8 @@ func byID(s *book.State, id int64) *pools.Pool {
 
 type fields struct {
 	view.PoolFields
-	Key string `json:"key"`
+	CyclesWas string `json:"cyclesWas"`
+	Key       string `json:"key"`
 }
 
 func Store(r *web.Request) *web.Response {
@@ -103,7 +104,7 @@ func save(r *web.Request, id int64) (p models.Pool, err error) {
 		return p, err
 	}
 	_, err = state.Write(r, func(ctx context.Context) (err error) {
-		p, err = pools.Save(ctx, id, pools.Form{Name: f.Name, Balance: f.Balance, Goal: f.Goal, By: f.By, Key: f.Key})
+		p, err = pools.Save(ctx, id, pools.Form{Name: f.Name, Balance: f.Balance, Goal: f.Goal, Cycles: f.Cycles, CyclesWas: f.CyclesWas, Key: f.Key})
 		return err
 	})
 	return p, err
@@ -122,7 +123,7 @@ func Destroy(r *web.Request) *web.Response {
 	return state.To(r, err, view.Deleted(p.Name), "pools.index")
 }
 
-// Hint says what a goal and a date will ask for, while they are typed.
+// Hint says what a goal and a number of cycles will ask for, while they are typed.
 func Hint(r *web.Request) *web.Response {
 	s, err := state.Now(r)
 	if err != nil {
@@ -130,5 +131,5 @@ func Hint(r *web.Request) *web.Response {
 	}
 	q := r.URL.Query()
 	id, _ := strconv.ParseInt(q.Get("pool"), 10, 64) // none for a new pool
-	return web.JSON(view.PoolHintOf(s, byID(s, id), view.PoolFields{Balance: q.Get("balance"), Goal: q.Get("goal"), By: q.Get("by")}))
+	return web.JSON(view.PoolHintOf(s, byID(s, id), view.PoolFields{Balance: q.Get("balance"), Goal: q.Get("goal"), Cycles: q.Get("cycles")}, q.Get("cyclesWas")))
 }

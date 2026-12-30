@@ -15,14 +15,14 @@ import (
 // Every screen opens, with nothing in it and with one of each.
 func TestScreens(t *testing.T) {
 	client := at(t, today)
-	client.Get("/bills").AssertOK().AssertInertia("Bills/Index").AssertPropCount("list.next", 0).AssertProp("list.hero.kind", "none")
-	client.Get("/bills/create").AssertOK().AssertInertia("Bills/Form").AssertProp("form.saved", "").AssertProp("form.dueMin", "2024-12-29").AssertPropCount("form.repeats", 25)
+	client.Get("/").AssertOK().AssertInertia("Home/First")
+	client.Get("/bills/create").AssertOK().AssertInertia("Bills/Form").AssertProp("form.saved", "").AssertProp("form.dueMin", "2024-12-29").AssertProp("form.fields.every", "1")
 	client.Get("/pools").AssertOK().AssertInertia("Pools/Index").AssertPropCount("list.ask", 0).AssertProp("list.total", nil)
-	client.Get("/pools/create").AssertOK().AssertInertia("Pools/Form").AssertProp("form.id", nil).AssertProp("form.today", today)
+	client.Get("/pools/create").AssertOK().AssertInertia("Pools/Form").AssertProp("form.id", nil)
 
 	bill, pool := addBill(t, client, "Water", "2026-12-08", nil), holiday(t, client)
 	for path, page := range map[string]string{
-		"/": "Home/Index", "/bills": "Bills/Index", billPath(bill): "Bills/Show", billPath(bill) + "/edit": "Bills/Form",
+		"/": "Bills/Index", billPath(bill): "Bills/Show", billPath(bill) + "/edit": "Bills/Form",
 		"/pools": "Pools/Index", poolPath(pool): "Pools/Show", poolPath(pool) + "/edit": "Pools/Form", "/settings": "Settings/Index",
 	} {
 		client.Get(path).AssertOK().AssertInertia(page).AssertPropMissing("questions").AssertPropMissing("newTotal")
@@ -51,7 +51,7 @@ func TestOfflinePages(t *testing.T) {
 	}
 	read := func() answer { return client.Get("/api/offline").AssertOK().JSON[answer]() }
 	first := read()
-	if want := []string{"/", "/bills", "/pools", "/settings", billPath(bill), poolPath(pool)}; first.Stamp == "" || !slices.Equal(first.Pages, want) {
+	if want := []string{"/", "/pools", "/settings", billPath(bill), poolPath(pool)}; first.Stamp == "" || !slices.Equal(first.Pages, want) {
 		t.Fatalf("offline = %+v, want %q", first, want)
 	}
 	for _, path := range first.Pages {

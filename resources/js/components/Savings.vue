@@ -1,33 +1,31 @@
 <script setup lang="ts">
-// Savings on Home: what to put in, or that it is all in.
+// The pools under the bills: what to put in, or one row that leads to them. They come
+// second, so the sum is small print and a pool is one low row. The rest is on Pools.
 import { Plus } from '@lucide/vue';
 import { computed } from 'vue';
 import PoolRow from '@/components/PoolRow.vue';
-import PutTotal from '@/components/PutTotal.vue';
 import Row from '@/components/Row.vue';
 import Rows from '@/components/Rows.vue';
 import { useOff } from '@/lib/offline';
-import { MOVED } from '@/lib/pools';
 import { useSettled } from '@/lib/settle';
-import type { HomeIndexProps } from '@/types';
+import type { Savings } from '@/types';
 
-const props = defineProps<{ savings: HomeIndexProps['savings'] }>();
+const props = defineProps<{ savings: Savings }>();
 const off = useOff();
 const shown = useSettled(() => props.savings);
 const all = computed(() => shown.value.rows.length + shown.value.more);
-const quiet = computed(() => all.value - shown.value.pools);
+const note = computed(() => {
+    if (props.savings.total) return `MYR ${props.savings.total} to put in`;
+    return shown.value.kind === 'done' ? 'Nothing left to put in' : undefined;
+});
 </script>
 
 <template>
-    <Rows v-if="shown.kind === 'empty'" title="Savings pools" move="savings">
-        <Row :icon="Plus" title="Add a pool" small="A name is enough to start" :to="off ? undefined : '/pools/create'" />
+    <Rows title="Savings pools" :note="note" move="savings">
+        <Row v-if="shown.kind === 'empty'" :icon="Plus" title="Add a pool" small="A name is enough to start" :to="off ? undefined : '/pools/create'" />
+        <template v-else>
+            <PoolRow v-for="pool in shown.rows" :key="pool.id" :pool="pool" place="bills" :data-move="`pool-${pool.id}`" />
+            <Row strong :title="all === 1 ? 'Your pool' : `All ${all} pools`" to="/pools" />
+        </template>
     </Rows>
-    <section v-else data-move="savings">
-        <PutTotal v-if="savings.total" class="mb-4" :total="savings.total" :pools="savings.pools" />
-        <h2 v-else-if="shown.kind === 'done'" class="mb-4 px-4 text-[1.75rem] leading-none font-bold lg:text-[2.25rem]">Nothing left to put in</h2>
-        <Rows :title="shown.kind === 'done' ? undefined : 'Savings pools'" :note="shown.kind === 'ask' ? (off ? 'Off while offline' : MOVED) : undefined">
-            <PoolRow v-for="pool in shown.rows" :key="pool.id" :pool="pool" place="home" :data-move="`pool-${pool.id}`" />
-            <Row strong :title="all === 1 ? 'Your pool' : `All ${all} pools`" :small="shown.kind === 'ask' && quiet > 0 ? `${quiet} ask for nothing now` : undefined" to="/pools" />
-        </Rows>
-    </section>
 </template>
